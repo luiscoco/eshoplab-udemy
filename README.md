@@ -1,24 +1,18 @@
-# Explore deterministic product search
+# Review a local Azure Container Apps publish model
 
-Use a local feature vocabulary to rank seed products while preserving normal catalog browsing.
+Generate a read-only catalog demo model with an internal Catalog service and a public gateway.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/19-trace-checkout) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/21-azure-publish)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/20-fixture-search)
 
 ## Run this checkpoint
 
 ```powershell
-$env:Search__Enabled = 'true'
-$env:Parameters__callbackKey = [guid]::NewGuid().ToString('N')
-$env:Parameters__storefrontSecret = [guid]::NewGuid().ToString('N')
-$env:Parameters__shopperPassword = Read-Host 'Set a password for the local student account'
-$env:CatalogSeed__Enabled = 'true'
-aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
+aspire publish --apphost infra/Shop.AzurePreview/Shop.AzurePreview.csproj --output-path artifacts/azure-demo
+Get-ChildItem artifacts/azure-demo -Recurse -File
 ```
 
 ## What to look for
 
-Open `/api/v1/products/search?q=coffee%20mug` on the Catalog endpoint. Canyon Mug should rank first. The regular `/api/v1/products` route still lists four products.
+The local artifacts describe the Container Apps environment, an external gateway, an internal Catalog service, and a secret parameter for the catalog connection. The reference below shows the local catalog that the gateway serves.
 
-![Explore deterministic product search running locally](docs/screenshots/catalog.png)
-
-This checkpoint provides the deterministic fixture stage of the search lesson.
+![Review a local Azure Container Apps publish model running locally](docs/screenshots/catalog.png)
