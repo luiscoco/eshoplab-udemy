@@ -63,6 +63,8 @@ async function main() {
     Parameters__shopperPassword: password,
     Parameters__operatorPassword: operatorPassword,
     CatalogSeed__Enabled: 'true',
+    ReferenceDemo__FailSecondary: 'true',
+    ESHOP_TEST_SECONDARY_FAILURE: '1',
     ShopLab__EphemeralData: 'true',
     OrderWorkflow__GraceSeconds: '12',
     ESHOP_STOREFRONT_URL: storeOrigin,

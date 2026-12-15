@@ -14,33 +14,40 @@ internal static class ShopWebhooks
             using var client = await Authorized(http, clients);
             var result = await client.GetFromJsonAsync<SubscriptionResult>("/api/webhooks", ct);
             var body = new StringBuilder("<h1>Webhooks</h1>");
-            var subscription = result?.Subscription;
-            if (subscription is null)
+            if (result is not null)
             {
+                var options = string.Concat(result.Destinations.Select(key =>
+                    $"<option value=\"{ShopBasket.Encode(key)}\">{Name(key)}</option>"));
                 body.Append($"""
-                    <p>Register the local receiver to see signed notifications for paid orders.</p>
+                    <p>Choose an order event and a configured receiver for signed notifications.</p>
                     <form method="post" action="/webhooks">
-                       {ShopBasket.HiddenToken(http, anti)}
-                       <button class="shop-action" type="submit">Register local receiver</button>
+                        {ShopBasket.HiddenToken(http, anti)}
+                        <label for="destination">Destination</label><select id="destination" name="destination">{options}</select>
+                        <label for="event-type">Event</label><select id="event-type" name="eventType">
+                            <option value="order.paid">Order paid</option><option value="order.shipped">Order shipped</option>
+                        </select>
+                        <button class="shop-action" type="submit">Add subscription</button>
                     </form>
                     """);
-            }
-            else
-            {
-                body.Append($"""
-                    <p>Destination <code>{ShopBasket.Encode(subscription.Destination)}</code></p>
-                    <p>Event <code>order.paid</code></p>
-                    <form method="post" action="/webhooks/{subscription.Id}/remove">
-                       {ShopBasket.HiddenToken(http, anti)}
-                       <button class="shop-action" type="submit">Remove subscription</button>
-                    </form>
-                    <h2>Delivery attempts</h2>
-                    """);
-                if (subscription.Deliveries.Length == 0) body.Append("<p>No webhook deliveries yet.</p>");
-                foreach (var delivery in subscription.Deliveries)
+                body.Append("<h2>Delivery attempts</h2>");
+                foreach (var subscription in result.Subscriptions)
                 {
-                    var status = delivery.HttpStatus is int response ? $" · HTTP {response}" : "";
-                    body.Append($"<p data-order=\"{delivery.OrderId}\"><a href=\"/orders/{delivery.OrderId}\">{delivery.OrderId}</a> · {ShopBasket.Encode(delivery.State)} · Attempts {delivery.Attempts}{status}</p>");
+                    body.Append($"""
+                        <section data-destination="{ShopBasket.Encode(subscription.DestinationKey)}" data-event="{ShopBasket.Encode(subscription.EventType)}">
+                        <h3>{Name(subscription.DestinationKey)} · {ShopBasket.Encode(subscription.EventType)}</h3>
+                        <p><code>{ShopBasket.Encode(subscription.Destination)}</code></p>
+                        <form method="post" action="/webhooks/{subscription.Id}/remove">
+                            {ShopBasket.HiddenToken(http, anti)}
+                            <button class="shop-action" type="submit">Remove subscription</button>
+                        </form>
+                        """);
+                    if (subscription.Deliveries.Length == 0) body.Append("<p>No webhook deliveries yet.</p>");
+                    foreach (var delivery in subscription.Deliveries)
+                    {
+                        var status = delivery.HttpStatus is int response ? $" · HTTP {response}" : "";
+                        body.Append($"<p data-order=\"{delivery.OrderId}\"><a href=\"/orders/{delivery.OrderId}\">{delivery.OrderId}</a> · {ShopBasket.Encode(delivery.State)} · Attempts {delivery.Attempts}{status}</p>");
+                    }
+                    body.Append("</section>");
                 }
             }
             return ShopIdentity.Page("Webhooks", body.ToString());
@@ -49,8 +56,12 @@ internal static class ShopWebhooks
         app.MapPost("/webhooks", async (HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
         {
             await anti.ValidateRequestAsync(http);
+            var form = await http.Request.ReadFormAsync(ct);
             using var client = await Authorized(http, clients);
-            using var response = await client.PostAsync("/api/webhooks", null, ct);
+            using var response = await client.PostAsJsonAsync("/api/webhooks",
+                new { destinationKey = form["destination"].ToString(), eventType = form["eventType"].ToString() }, ct);
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+                return ShopBasket.HtmlConflict("Select an available destination and event.", "/webhooks");
             if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
                 return ShopBasket.HtmlConflict("The configured receiver is unavailable. Try again after it starts.", "/webhooks");
             response.EnsureSuccessStatusCode();
@@ -76,7 +87,9 @@ internal static class ShopWebhooks
         return client;
     }
 
-    private sealed record SubscriptionResult(Subscription? Subscription);
-    private sealed record Subscription(Guid Id, string Destination, Delivery[] Deliveries);
+    private static string Name(string key) => key == "local" ? "Primary receiver" : "Secondary receiver";
+
+    private sealed record SubscriptionResult(Subscription[] Subscriptions, string[] Destinations);
+    private sealed record Subscription(Guid Id, string Destination, string DestinationKey, string EventType, Delivery[] Deliveries);
     private sealed record Delivery(Guid OrderId, int Attempts, string State, int? HttpStatus);
 }

@@ -64,12 +64,20 @@ storefront.WithEnvironment("OrdersUrl", orders.GetEndpoint("http")).WaitFor(orde
 var callbackKey = builder.AddParameter("callbackKey", secret: true);
 var receiver = builder.AddDotnetProject("webhook-receiver", "../Shop.WebhookReceiver/Shop.WebhookReceiver.csproj")
     .WithEnvironment("Webhook__Secret", callbackKey);
+var secondReceiver = builder.AddDotnetProject("webhook-secondary", "../Shop.WebhookReceiver/Shop.WebhookReceiver.csproj",
+        options => options.ExcludeLaunchProfile = true)
+    .WithHttpEndpoint(port: 5188, name: "http")
+    .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+    .WithEnvironment("Webhook__Secret", callbackKey)
+    .WithEnvironment("Webhook__Database", Path.Combine(Path.GetTempPath(), "eshoplab-webhook-secondary.db"))
+    .WithEnvironment("Webhook__DemoFailure", builder.Configuration["ReferenceDemo:FailSecondary"] ?? "false");
 var webhooks = builder.AddDotnetProject("webhooks", "../Shop.Webhooks/Shop.Webhooks.csproj")
     .WithReference(webhooksDb).WaitFor(webhooksDb).WithReference(broker).WaitFor(broker)
-    .WaitForStart(identity).WaitForStart(receiver).WithHttpHealthCheck("/health")
+    .WaitForStart(identity).WaitForStart(receiver).WaitForStart(secondReceiver).WithHttpHealthCheck("/health")
     .WithEnvironment("Identity__Authority", authority)
     .WithEnvironment("Webhook__Secret", callbackKey)
-    .WithEnvironment("Webhook__Receiver", receiver.GetEndpoint("http"));
+    .WithEnvironment("Webhook__Receiver", receiver.GetEndpoint("http"))
+    .WithEnvironment("Webhook__Secondary", secondReceiver.GetEndpoint("http"));
 storefront.WithEnvironment("WebhooksUrl", webhooks.GetEndpoint("http")).WaitFor(webhooks);
 
 builder.AddDotnetProject("mobile-gateway", "../Shop.MobileGateway/Shop.MobileGateway.csproj")

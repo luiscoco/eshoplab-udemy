@@ -63,7 +63,12 @@ async function main() {
     await page.locator('#kc-login').click();
     await page.getByText('Authenticated shopper').waitFor({ timeout: 35000 });
     await page.goto(`${origin}/webhooks`);
-    await page.getByRole('button', { name: 'Register local receiver' }).click();
+    for (const [destination, event] of [['local', 'order.paid'], ['secondary', 'order.paid'], ['local', 'order.shipped']]) {
+      await page.getByLabel('Destination').selectOption(destination);
+      await page.getByLabel('Event', { exact: true }).selectOption(event);
+      await page.getByRole('button', { name: 'Add subscription' }).click();
+      await page.locator(`[data-destination="${destination}"][data-event="${event}"]`).waitFor();
+    }
     await page.getByRole('heading', { name: 'Delivery attempts' }).waitFor();
     const paid = await purchase(page, false);
     await page.getByRole('heading', { name: 'Order timeline' }).waitFor();
@@ -85,20 +90,32 @@ async function main() {
       await operations.close();
     }
     const paidId = paid.split('/').at(-1);
-    const deliveryDeadline = Date.now() + 30000;
+    const deliveryDeadline = Date.now() + 45000;
+    const primaryPaid = page.locator(`[data-destination="local"][data-event="order.paid"] [data-order="${paidId}"]`);
+    const primaryShipped = page.locator(`[data-destination="local"][data-event="order.shipped"] [data-order="${paidId}"]`);
+    const secondaryPaid = page.locator(`[data-destination="secondary"][data-event="order.paid"] [data-order="${paidId}"]`);
     let deliveryRecorded = false;
     while (Date.now() < deliveryDeadline) {
       await page.goto(`${origin}/webhooks`);
-      if (await page.locator(`[data-order="${paidId}"]`).filter({ hasText: 'Delivered' }).count()) {
+      const expectedSecondary = process.env.ESHOP_TEST_SECONDARY_FAILURE === '1' ? 'Failed' : 'Delivered';
+      if (await primaryPaid.filter({ hasText: 'Delivered · Attempts 1' }).count() &&
+          await primaryShipped.filter({ hasText: 'Delivered' }).count() &&
+          await secondaryPaid.filter({ hasText: expectedSecondary }).count()) {
         deliveryRecorded = true;
         break;
       }
       await page.waitForTimeout(500);
     }
-    assert.ok(deliveryRecorded, 'The signed webhook did not record a delivered attempt.');
+    assert.ok(deliveryRecorded, 'Payment and shipment webhook attempts did not match their destination outcomes.');
+    if (process.env.ESHOP_TEST_SECONDARY_FAILURE === '1')
+      assert.match(await secondaryPaid.innerText(), /Attempts 4.*HTTP 503/);
+    await page.getByRole('heading', { name: 'Delivery attempts' }).evaluate(heading => heading.scrollIntoView({ block: 'start' }));
     await page.screenshot({path: path.join('artifacts', 'browser-webhooks.png')});
-    await page.getByRole('button', { name: 'Remove subscription' }).click();
-    await page.getByRole('button', { name: 'Register local receiver' }).waitFor();
+    for (const [destination, event] of [['local', 'order.paid'], ['secondary', 'order.paid'], ['local', 'order.shipped']]) {
+      const subscription = page.locator(`[data-destination="${destination}"][data-event="${event}"]`);
+      await subscription.getByRole('button', { name: 'Remove subscription' }).click();
+      await subscription.waitFor({ state: 'detached' });
+    }
     const cancelled = await purchase(page, true);
     assert.notEqual(paid, cancelled);
     let shopperCancelled;

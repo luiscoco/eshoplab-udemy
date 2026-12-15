@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Diagnostics;
 using Npgsql;
+using Shop.Messaging;
 
 internal sealed class CheckoutStorage(NpgsqlDataSource data)
 {
@@ -111,13 +112,23 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var tx = await connection.BeginTransactionAsync(ct);
         await using var read = Command(connection, tx,
-            "SELECT status FROM shop_orders WHERE id=$1 AND ($2='' OR owner=$2) FOR UPDATE", id, owner ?? "");
-        if (await read.ExecuteScalarAsync(ct) is not string status) return TransitionResult.NotFound;
+            "SELECT status,owner FROM shop_orders WHERE id=$1 AND ($2='' OR owner=$2) FOR UPDATE", id, owner ?? "");
+        string status;
+        string shopper;
+        await using (var row = await read.ExecuteReaderAsync(ct))
+        {
+            if (!await row.ReadAsync(ct)) return TransitionResult.NotFound;
+            status = row.GetString(0);
+            shopper = row.GetString(1);
+        }
         var current = Enum.Parse<OrderStatus>(status);
         if (current == next) return TransitionResult.Changed;
         if (!OrderLifecycle.CanChangeByRequest(current, next)) return TransitionResult.Invalid;
         var reason = next == OrderStatus.Cancelled ? "The shopper cancelled this order before validation." : null;
         await Move(connection, tx, id, current, next, reason, ct);
+        if (next == OrderStatus.Shipped)
+            await OrderWorkflow.Enqueue(connection, tx, new ShopEvent(Guid.NewGuid(), id, Broker.ShippedTopic,
+                System.Diagnostics.Activity.Current?.Id, JsonSerializer.SerializeToElement(new ShippedOrder(shopper), Json)), ct);
         await tx.CommitAsync(ct);
         return TransitionResult.Changed;
     }

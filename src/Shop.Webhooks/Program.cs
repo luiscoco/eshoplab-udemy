@@ -8,11 +8,11 @@ builder.AddServiceDefaults();
 builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(MessageWorker.Instrumentation));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("webhooksdb")!));
 builder.Services.AddSingleton<WebhookStore>();
+builder.Services.AddSingleton<WebhookDestinations>();
 // RabbitMQ delivery attempts are recorded in the store, so the HTTP client must send only once per attempt.
 #pragma warning disable EXTEXP0001
 builder.Services.AddHttpClient("receiver", client =>
 {
-    client.BaseAddress = new Uri(builder.Configuration["Webhook:Receiver"]!);
     client.Timeout = TimeSpan.FromSeconds(10);
 }).RemoveAllResilienceHandlers()
   .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -35,15 +35,18 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapDefaultEndpoints();
 var api = app.MapGroup("/api/webhooks").RequireAuthorization("webhooks");
-api.MapGet("", async (HttpContext http, WebhookStore store, CancellationToken ct) =>
-    Results.Ok(new { subscription = await store.Find(Owner(http), ct) }));
-api.MapPost("", async (HttpContext http, WebhookStore store, IHttpClientFactory clients, CancellationToken ct) =>
+api.MapGet("", async (HttpContext http, WebhookStore store, WebhookDestinations destinations, CancellationToken ct) =>
+    Results.Ok(new { subscriptions = await store.Find(Owner(http), ct), destinations = destinations.Keys }));
+api.MapPost("", async (Registration input, HttpContext http, WebhookStore store, WebhookDestinations destinations,
+    IHttpClientFactory clients, CancellationToken ct) =>
 {
-    // The local lab accepts only the callback origin supplied by the AppHost.
+    if (input.DestinationKey is null || destinations.Find(input.DestinationKey) is not { } origin ||
+        !WebhookDestinations.Supports(input.EventType))
+        return Results.BadRequest(new { message = "Select a configured destination and event type." });
     using var receiver = clients.CreateClient("receiver");
     try
     {
-        using var health = await receiver.GetAsync("/health", ct);
+        using var health = await receiver.GetAsync(new Uri(origin, "/health"), ct);
         if (!health.IsSuccessStatusCode)
             return Results.Problem("The configured callback receiver could not be verified.", statusCode: 503);
     }
@@ -55,7 +58,8 @@ api.MapPost("", async (HttpContext http, WebhookStore store, IHttpClientFactory 
     {
         return Results.Problem("The configured callback receiver did not respond in time.", statusCode: 503);
     }
-    var subscription = await store.Register(Owner(http), receiver.BaseAddress!.GetLeftPart(UriPartial.Authority), ct);
+    var subscription = await store.Register(Owner(http), origin.GetLeftPart(UriPartial.Authority),
+        input.DestinationKey, input.EventType!, ct);
     return Results.Created("/api/webhooks", subscription);
 });
 api.MapDelete("/{id:guid}", async (Guid id, HttpContext http, WebhookStore store, CancellationToken ct) =>
@@ -63,3 +67,4 @@ api.MapDelete("/{id:guid}", async (Guid id, HttpContext http, WebhookStore store
 app.Run();
 
 static Guid Owner(HttpContext http) => Guid.Parse(http.User.FindFirst("sub")!.Value);
+internal sealed record Registration(string? DestinationKey, string? EventType);

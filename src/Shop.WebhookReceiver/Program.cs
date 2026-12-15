@@ -68,9 +68,12 @@ app.MapPost("/callbacks/{owner:guid}", async (Guid owner, HttpContext http, Canc
     PaidEvent? paid;
     try { paid = JsonSerializer.Deserialize<PaidEvent>(body, serializer); }
     catch (JsonException) { return Results.BadRequest(); }
-    if (paid is null || paid.Id == Guid.Empty || paid.OrderId == Guid.Empty || paid.Type != "order.paid")
+    if (paid is null || paid.Id == Guid.Empty || paid.OrderId == Guid.Empty ||
+        paid.Type is not ("order.paid" or "order.shipped"))
         return Results.BadRequest();
     if (paid.Owner != owner) return Results.StatusCode(403);
+    if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Webhook:DemoFailure"))
+        return Results.StatusCode(503);
 
     await using var db = new SqliteConnection(database);
     await db.OpenAsync(ct);

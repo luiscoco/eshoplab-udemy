@@ -8,7 +8,7 @@ internal sealed class WebhookStore(NpgsqlDataSource data)
     {
         await using var schema = data.CreateCommand("""
             CREATE TABLE IF NOT EXISTS webhook_subscriptions (
-                id uuid PRIMARY KEY, owner uuid NOT NULL UNIQUE, destination text NOT NULL,
+                id uuid PRIMARY KEY, owner uuid NOT NULL, destination text NOT NULL,
                 enabled boolean NOT NULL DEFAULT true
             );
             CREATE TABLE IF NOT EXISTS webhook_deliveries (
@@ -18,44 +18,57 @@ internal sealed class WebhookStore(NpgsqlDataSource data)
                 updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
                 PRIMARY KEY(subscription_id,event_id)
             );
+            ALTER TABLE webhook_subscriptions ADD COLUMN IF NOT EXISTS destination_key text NOT NULL DEFAULT 'local';
+            ALTER TABLE webhook_subscriptions ADD COLUMN IF NOT EXISTS event_type text NOT NULL DEFAULT 'order.paid';
+            ALTER TABLE webhook_subscriptions DROP CONSTRAINT IF EXISTS webhook_subscriptions_owner_key;
+            CREATE UNIQUE INDEX IF NOT EXISTS webhook_subscription_selection
+                ON webhook_subscriptions(owner,destination_key,event_type);
             """);
         await schema.ExecuteNonQueryAsync(ct);
     }
 
-    public async Task<Subscription?> Find(Guid owner, CancellationToken ct)
+    public async Task<IReadOnlyList<Subscription>> Find(Guid owner, CancellationToken ct)
     {
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var tx = await connection.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
-        Guid id;
-        string destination;
+        var matches = new List<(Guid Id, string Destination, string Key, string Type)>();
         await using (var query = Command(connection, tx,
-            "SELECT id,destination FROM webhook_subscriptions WHERE owner=$1 AND enabled", owner))
+            """
+            SELECT id,destination,destination_key,event_type FROM webhook_subscriptions
+            WHERE owner=$1 AND enabled ORDER BY destination_key,event_type
+            """, owner))
         await using (var row = await query.ExecuteReaderAsync(ct))
         {
-            if (!await row.ReadAsync(ct)) return null;
-            id = row.GetGuid(0);
-            destination = row.GetString(1);
+            while (await row.ReadAsync(ct))
+                matches.Add((row.GetGuid(0), row.GetString(1), row.GetString(2), row.GetString(3)));
         }
-        await using var deliveries = Command(connection, tx, """
-            SELECT event_id,order_id,attempts,state,http_status FROM webhook_deliveries WHERE subscription_id=$1
-            ORDER BY updated_at DESC LIMIT 20
-            """, id);
-        await using var rows = await deliveries.ExecuteReaderAsync(ct);
-        var result = new List<Delivery>();
-        while (await rows.ReadAsync(ct))
-            result.Add(new(rows.GetGuid(0), rows.GetGuid(1), rows.GetInt32(2), rows.GetString(3),
-                rows.IsDBNull(4) ? null : rows.GetInt32(4)));
-        return new(id, destination, result);
+        var result = new List<Subscription>();
+        foreach (var subscription in matches)
+        {
+            await using var deliveries = Command(connection, tx, """
+                SELECT event_id,order_id,attempts,state,http_status FROM webhook_deliveries WHERE subscription_id=$1
+                ORDER BY updated_at DESC LIMIT 20
+                """, subscription.Id);
+            await using var rows = await deliveries.ExecuteReaderAsync(ct);
+            var history = new List<Delivery>();
+            while (await rows.ReadAsync(ct))
+                history.Add(new(rows.GetGuid(0), rows.GetGuid(1), rows.GetInt32(2), rows.GetString(3),
+                    rows.IsDBNull(4) ? null : rows.GetInt32(4)));
+            result.Add(new(subscription.Id, subscription.Destination, subscription.Key, subscription.Type, history));
+        }
+        return result;
     }
 
-    public async Task<Subscription> Register(Guid owner, string destination, CancellationToken ct)
+    public async Task<Subscription> Register(Guid owner, string destination, string destinationKey, string eventType,
+        CancellationToken ct)
     {
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var command = Command(connection, null, """
-            INSERT INTO webhook_subscriptions(id,owner,destination) VALUES($1,$2,$3)
-            ON CONFLICT(owner) DO UPDATE SET enabled=true,destination=EXCLUDED.destination RETURNING id
-            """, Guid.NewGuid(), owner, destination);
-        return new((Guid)(await command.ExecuteScalarAsync(ct))!, destination, []);
+            INSERT INTO webhook_subscriptions(id,owner,destination,destination_key,event_type) VALUES($1,$2,$3,$4,$5)
+            ON CONFLICT(owner,destination_key,event_type)
+            DO UPDATE SET enabled=true,destination=EXCLUDED.destination RETURNING id
+            """, Guid.NewGuid(), owner, destination, destinationKey, eventType);
+        return new((Guid)(await command.ExecuteScalarAsync(ct))!, destination, destinationKey, eventType, []);
     }
 
     public async Task<bool> Remove(Guid owner, Guid id, CancellationToken ct)
@@ -66,17 +79,30 @@ internal sealed class WebhookStore(NpgsqlDataSource data)
         return await command.ExecuteNonQueryAsync(ct) == 1;
     }
 
-    public async Task<DeliveryAttempt?> Begin(Guid owner, Guid eventId, Guid orderId, CancellationToken ct)
+    public async Task<IReadOnlyList<DeliveryTarget>> Targets(Guid owner, string eventType, CancellationToken ct)
+    {
+        await using var connection = await data.OpenConnectionAsync(ct);
+        await using var command = Command(connection, null, """
+            SELECT id,destination_key FROM webhook_subscriptions WHERE owner=$1 AND event_type=$2 AND enabled
+            ORDER BY destination_key
+            """, owner, eventType);
+        await using var row = await command.ExecuteReaderAsync(ct);
+        var targets = new List<DeliveryTarget>();
+        while (await row.ReadAsync(ct)) targets.Add(new(row.GetGuid(0), row.GetString(1)));
+        return targets;
+    }
+
+    public async Task<DeliveryAttempt?> Begin(Guid id, Guid eventId, Guid orderId, CancellationToken ct)
     {
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var command = Command(connection, null, """
             INSERT INTO webhook_deliveries(subscription_id,event_id,order_id,attempts,state)
-            SELECT id,$2,$3,1,'Sending' FROM webhook_subscriptions WHERE owner=$1 AND enabled
+            SELECT id,$2,$3,1,'Sending' FROM webhook_subscriptions WHERE id=$1 AND enabled
             ON CONFLICT(subscription_id,event_id) DO UPDATE
             SET attempts=webhook_deliveries.attempts+1,state='Sending',updated_at=clock_timestamp()
             WHERE webhook_deliveries.state IN ('Sending','Retrying')
             RETURNING subscription_id,attempts
-            """, owner, eventId, orderId);
+            """, id, eventId, orderId);
         await using var row = await command.ExecuteReaderAsync(ct);
         return await row.ReadAsync(ct) ? new(row.GetGuid(0), row.GetInt32(1)) : null;
     }
@@ -100,5 +126,7 @@ internal sealed class WebhookStore(NpgsqlDataSource data)
 }
 
 internal sealed record DeliveryAttempt(Guid SubscriptionId, int Number);
-internal sealed record Subscription(Guid Id, string Destination, IReadOnlyList<Delivery> Deliveries);
+internal sealed record DeliveryTarget(Guid Id, string Key);
+internal sealed record Subscription(Guid Id, string Destination, string DestinationKey, string EventType,
+    IReadOnlyList<Delivery> Deliveries);
 internal sealed record Delivery(Guid EventId, Guid OrderId, int Attempts, string State, int? HttpStatus);

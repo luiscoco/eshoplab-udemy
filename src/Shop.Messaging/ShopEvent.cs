@@ -25,6 +25,7 @@ public sealed record StockCompletion(StockLine[] Lines, bool Commit);
 public sealed record PaymentRequest(bool Decline);
 public sealed record PaymentResult(bool Approved);
 public sealed record PaidOrder(string Owner, string BasketVersion);
+public sealed record ShippedOrder(string Owner);
 
 public static class Broker
 {
@@ -36,6 +37,7 @@ public static class Broker
     public const string PaymentRequestTopic = "payments.requested.v1";
     public const string PaymentResultTopic = "payments.result.v1";
     public const string PaidTopic = "orders.paid.v1";
+    public const string ShippedTopic = "orders.shipped.v1";
     public const string OrdersQueue = "orders.workflow.v2";
     public const string InventoryQueue = "catalog.inventory.v2";
     public const string PaymentQueue = "payments.authorization.v2";
@@ -49,7 +51,7 @@ public static class Broker
         [InventoryQueue] = [StockRequestTopic, StockCompletionTopic],
         [PaymentQueue] = [PaymentRequestTopic],
         [BasketQueue] = [PaidTopic],
-        [WebhooksQueue] = [PaidTopic],
+        [WebhooksQueue] = [PaidTopic, ShippedTopic],
     };
 
     public static ConnectionFactory Factory(IConfiguration configuration) => new()
