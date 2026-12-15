@@ -15,4 +15,7 @@
     <PackageReference Include="Aspire.Hosting.Redis" Version="17.0.1" />
     <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="17.0.1" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.Keycloak" Version="17.0.1-preview.1.26602.2" />
+  </ItemGroup>
 </Project>

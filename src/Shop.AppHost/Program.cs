@@ -19,4 +19,19 @@ var catalog = builder.AddDotnetProject("catalog", "../Shop.Catalog/Shop.Catalog.
 catalog.WithEnvironment("CatalogSeed__Enabled",
     builder.Configuration["CatalogSeed:Enabled"] ?? "false");
 
+var storefrontSecret = builder.AddParameter("storefrontSecret", secret: true);
+var shopperPassword = builder.AddParameter("shopperPassword", secret: true);
+const string authority = "http://localhost:5184/realms/shop";
+#pragma warning disable ASPIRECERTIFICATES001
+var identity = builder.AddKeycloak("identity", 5184).WithImageTag("26.8.2").WithRealmImport("./Realms")
+    .WithoutHttpsCertificate()
+    .WithEndpoint("http", endpoint => { endpoint.IsProxied = false; endpoint.TargetPort = 8080; })
+    .WithEnvironment("KC_HOSTNAME", "http://localhost:5184")
+    .WithEnvironment("KC_HEALTH_ENABLED", "true")
+    .WithEnvironment("ESHOP_STOREFRONT_SECRET", storefrontSecret)
+    .WithEnvironment("ESHOP_SHOPPER_PASSWORD", shopperPassword);
+#pragma warning restore ASPIRECERTIFICATES001
+storefront.WithEnvironment("Identity__Authority", authority)
+    .WithEnvironment("Identity__ClientSecret", storefrontSecret).WaitForStart(identity);
+
 builder.Build().Run();

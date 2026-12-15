@@ -1,18 +1,22 @@
-# Expose product listing, details, and photos
+# Sign in with Keycloak and OpenID Connect
 
-Return stable pages from PostgreSQL, and keep image responses tied to the catalog record.
+Use authorization code with PKCE and a local storefront session.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/05-starter-catalog) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/07-shopper-identity)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/06-catalog-api) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/08-versioned-basket)
 
 ## Run this checkpoint
 
 ```powershell
+$env:Parameters__storefrontSecret = [guid]::NewGuid().ToString('N')
+$env:Parameters__shopperPassword = Read-Host 'Set a password for the local student account'
 $env:CatalogSeed__Enabled = 'true'
 aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
 ## What to look for
 
-Open `/api/v1/products?category=Drinkware&page=1` on the Catalog endpoint from Aspire. Compare the total of two items and open one of the returned image paths.
+Open <http://localhost:5180/account>. Keycloak asks you to sign in as `student` using the local password you chose. The browser returns to your eShopLab account.
 
-![Expose product listing, details, and photos running locally](docs/screenshots/welcome.png)
+![Sign in with Keycloak and OpenID Connect running locally](docs/screenshots/keycloak-signin.png)
+
+The screenshot shows the course lab’s development realm sign-in page.

@@ -1,8 +1,10 @@
+using Shop.Storefront;
 using Shop.Storefront.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddShopIdentity();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -20,7 +22,12 @@ if (!app.Environment.IsDevelopment())
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+
 app.MapStaticAssets();
+app.MapAccount();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
