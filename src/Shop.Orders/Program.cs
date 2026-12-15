@@ -11,6 +11,10 @@ builder.AddServiceDefaults();
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("ordersdb")!));
 builder.Services.AddSingleton<CheckoutStorage>();
 builder.Services.AddHostedService<OutboxRelay>();
+builder.Services.AddSingleton<CatalogInventory>();
+builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(_ =>
+    StackExchange.Redis.ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("basket-cache")!));
+builder.Services.AddHostedService<Fulfillment>();
 builder.Services.AddSingleton(_ => GrpcChannel.ForAddress(builder.Configuration["BasketUrl"]!));
 builder.Services.AddHttpClient("catalog", client => client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 
