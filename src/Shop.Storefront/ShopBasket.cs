@@ -49,6 +49,7 @@ internal static class ShopBasket
                     """);
             }
             html.Append($"<p>Total <strong>{Encode(ShopCatalogClient.Price(total, currency))}</strong></p>");
+            html.Append("<a class=\"shop-action\" href=\"/checkout\">Checkout</a>");
             return ShopIdentity.Page("Your basket", html.ToString());
         }).RequireAuthorization();
 

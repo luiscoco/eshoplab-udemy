@@ -1,8 +1,8 @@
-# Connect the account and versioned shopping bag
+# Submit and follow a simulated order
 
-Use the signed-in shopper’s access token when adding and replacing Redis basket items.
+Keep a checkout key across form retries and follow the same order ID until it reaches its final state.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/12-public-storefront) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/14-checkout-and-order-history)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/13-account-and-bag) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/15-signed-webhooks)
 
 ## Run this checkpoint
 
@@ -15,6 +15,6 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-Sign in through Account, open the catalog, select Canyon Mug, and choose **Add to bag**. The basket shows the mug and its current catalog price. Change or remove the quantity from the basket.
+Sign in through Account, add Canyon Mug, and choose **Checkout**. Use fictional shipping data with country `ES`. After placing the demo order, the details update from Submitted to Paid. Try the decline option with another order to see Cancelled.
 
-![Connect the account and versioned shopping bag running locally](docs/screenshots/basket.png)
+![Submit and follow a simulated order running locally](docs/screenshots/order-paid.png)
