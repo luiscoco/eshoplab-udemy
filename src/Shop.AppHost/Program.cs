@@ -31,6 +31,7 @@ var identity = builder.AddKeycloak("identity", 5184).WithImageTag("26.8.2").With
     .WithoutHttpsCertificate()
     .WithEndpoint("http", endpoint => { endpoint.IsProxied = false; endpoint.TargetPort = 8080; })
     .WithEnvironment("KC_HOSTNAME", "http://localhost:5184")
+    .WithEnvironment("ESHOP_STOREFRONT_ORIGIN", "http://localhost:5180")
     .WithEnvironment("KC_HEALTH_ENABLED", "true")
     .WithEnvironment("ESHOP_STOREFRONT_SECRET", storefrontSecret)
     .WithEnvironment("ESHOP_OPERATOR_PASSWORD", operatorPassword)

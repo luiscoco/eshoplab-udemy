@@ -13,7 +13,7 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "http://localhost:5180/signin-oidc"
+        "${ESHOP_STOREFRONT_ORIGIN}/signin-oidc"
       ],
       "optionalClientScopes": [
         "basket",
@@ -22,7 +22,7 @@
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5180/signout-callback-oidc"
+        "post.logout.redirect.uris": "${ESHOP_STOREFRONT_ORIGIN}/signout-callback-oidc"
       },
       "protocolMappers": [
         {

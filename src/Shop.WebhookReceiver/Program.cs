@@ -4,8 +4,8 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 var builder = WebApplication.CreateBuilder(args);
-if (!builder.Environment.IsDevelopment())
-    throw new InvalidOperationException("Run the local webhook receiver in Development.");
+if (!builder.Environment.IsDevelopment() && !builder.Configuration.GetValue<bool>("Webhook:EnableDemoReceiver"))
+    throw new InvalidOperationException("The demo webhook receiver must be enabled explicitly.");
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 16_384);
 var secret = Encoding.UTF8.GetBytes(builder.Configuration["Webhook:Secret"]
     ?? throw new InvalidOperationException("Set the local webhook signing key."));
