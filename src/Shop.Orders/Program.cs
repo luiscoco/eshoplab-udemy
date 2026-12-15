@@ -8,6 +8,9 @@ using Shop.Basket.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing.AddSource(Fulfillment.Instrumentation))
+    .WithMetrics(metrics => metrics.AddMeter(Fulfillment.Instrumentation));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("ordersdb")!));
 builder.Services.AddSingleton<CheckoutStorage>();
 builder.Services.AddHostedService<OutboxRelay>();

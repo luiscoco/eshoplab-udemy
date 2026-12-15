@@ -1,21 +1,21 @@
-# Test the checkout rules and browser journey
+# Trace a checkout through delivery and fulfillment
 
-Run focused unit tests, then verify the signed-in happy path through the same browser routes students use.
+Use the order ID and trace context to find related activity and logs in Aspire.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/17-mobile-gateway) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/19-trace-checkout)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/18-test-the-shop) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/20-fixture-search)
 
 ## Run this checkpoint
 
 ```powershell
-dotnet test tests/Shop.Tests/Shop.Tests.csproj
-npm ci
-npx playwright install chromium
-$env:ESHOP_SHOPPER_PASSWORD = Read-Host 'Enter the password of the student account on the running shop'
-npm run test:browser
+$env:Parameters__callbackKey = [guid]::NewGuid().ToString('N')
+$env:Parameters__storefrontSecret = [guid]::NewGuid().ToString('N')
+$env:Parameters__shopperPassword = Read-Host 'Set a password for the local student account'
+$env:CatalogSeed__Enabled = 'true'
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
 ## What to look for
 
-Keep the AppHost from [the previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/17-mobile-gateway) running with starter seeding enabled. The browser test checks the four-item catalog, signs in, and follows paid and declined demo orders.
+Place a demo order, keep its order ID, and open **Traces** in the Aspire dashboard. Look for `orders.fulfill`, `catalog.reserve_stock`, and `payment.simulate`. Orders logs carry the same order ID.
 
-![Test the checkout rules and browser journey running locally](docs/screenshots/order-paid.png)
+![Trace a checkout through delivery and fulfillment running locally](docs/screenshots/order-paid.png)
