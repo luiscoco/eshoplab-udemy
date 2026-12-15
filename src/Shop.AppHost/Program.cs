@@ -51,4 +51,10 @@ storefront.WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WaitFor(ca
 storefront.WithEnvironment("BasketUrl", basket.GetEndpoint("http")).WaitFor(basket);
 storefront.WithEnvironment("OrdersUrl", orders.GetEndpoint("http")).WaitFor(orders);
 
+var callbackKey = builder.AddParameter("callbackKey", secret: true);
+var receiver = builder.AddDotnetProject("webhook-receiver", "../Shop.WebhookReceiver/Shop.WebhookReceiver.csproj")
+    .WithEnvironment("Webhook__Secret", callbackKey);
+orders.WithEnvironment("Webhook__Secret", callbackKey)
+    .WithEnvironment("Webhook__Receiver", receiver.GetEndpoint("http"));
+
 builder.Build().Run();

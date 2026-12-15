@@ -44,15 +44,31 @@ internal static class ShopCheckout
             return Results.Redirect($"/orders/{accepted!.OrderId}");
         }).RequireAuthorization();
 
-        app.MapGet("/orders", async (HttpContext http, IHttpClientFactory clients, CancellationToken ct) =>
+        app.MapGet("/orders", async (HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
         {
             using var orders = await OrdersClient(http, clients);
             var results = await orders.GetFromJsonAsync<Order[]>("/api/orders", ct) ?? [];
             var body = new StringBuilder("<h1>Your orders</h1>");
+            if (http.Request.Query["webhook"] == "enabled") body.Append("<p>Local webhook enabled.</p>");
+            body.Append($"""
+                <form method="post" action="/orders/webhook">
+                  {ShopBasket.HiddenToken(http, anti)}
+                  <button class="shop-action" type="submit">Enable local webhook</button>
+                </form>
+                """);
             if (results.Length == 0) body.Append("<p>You have no orders yet.</p>");
             foreach (var order in results)
                 body.Append($"<p><a href=\"/orders/{order.Id}\">{order.Id}</a> · {ShopBasket.Encode(order.Status)}</p>");
             return ShopIdentity.Page("Order history", body.ToString());
+        }).RequireAuthorization();
+
+        app.MapPost("/orders/webhook", async (HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
+        {
+            await anti.ValidateRequestAsync(http);
+            using var orders = await OrdersClient(http, clients);
+            using var response = await orders.PostAsync("/api/orders/webhook", null, ct);
+            response.EnsureSuccessStatusCode();
+            return Results.Redirect("/orders?webhook=enabled");
         }).RequireAuthorization();
 
         app.MapGet("/orders/{id:guid}", async (Guid id, int? poll, HttpContext http, IHttpClientFactory clients, CancellationToken ct) =>

@@ -15,6 +15,8 @@ builder.Services.AddSingleton<CatalogInventory>();
 builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(_ =>
     StackExchange.Redis.ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("basket-cache")!));
 builder.Services.AddHostedService<Fulfillment>();
+builder.Services.AddHttpClient("receiver", client => client.BaseAddress = new Uri(builder.Configuration["Webhook:Receiver"]!));
+builder.Services.AddHostedService<WebhookDispatch>();
 builder.Services.AddSingleton(_ => GrpcChannel.ForAddress(builder.Configuration["BasketUrl"]!));
 builder.Services.AddHttpClient("catalog", client => client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 
@@ -87,6 +89,16 @@ orders.MapPost("", async (CreateOrder request, HttpContext http, CheckoutStorage
         quote.Add(new OrderLine(product.Id, product.Name, line.Quantity, product.PriceMinor, product.Currency));
     }
     return Reply(await store.Insert(owner, key, hash, snapshot.Version, shipping, quote, request.Decline, ct), hash);
+});
+orders.MapPost("/webhook", async (HttpContext http, NpgsqlDataSource db, CancellationToken ct) =>
+{
+    if (!http.User.FindAll("scope").Any(claim => claim.Value.Split(' ').Contains("webhooks", StringComparer.Ordinal)))
+        return Results.Forbid();
+    await using var connection = await db.OpenConnectionAsync(ct);
+    await using var subscribe = CheckoutStorage.Command(connection, null,
+        "INSERT INTO shop_webhook_subscriptions(owner) VALUES($1) ON CONFLICT DO NOTHING", Subject(http));
+    await subscribe.ExecuteNonQueryAsync(ct);
+    return Results.Ok();
 });
 app.Run();
 
