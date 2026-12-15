@@ -1,12 +1,12 @@
-﻿# Split fulfillment by service ownership
+﻿# Manage and audit webhook subscriptions
 
-Orders keeps the order state machine, while Catalog owns inventory, Payment simulates authorization, and Basket owns Redis updates. They exchange messages through RabbitMQ.
+Move webhook subscriptions and delivery records into their own API and database. Orders emits a paid event and can complete independently of callbacks.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/23-order-lifecycle) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/25-webhook-subscriptions)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/24-service-owned-fulfillment)
 
 ## Run this checkpoint
 
-Start Docker and use the course's pinned .NET and Aspire versions. From this branch, run the focused recovery exercise and the browser journey.
+Start Docker, then run the checks from this branch.
 
 ```powershell
 dotnet test eShopLab.slnx
@@ -16,18 +16,18 @@ npx playwright install chromium
 npm run test:browser:local
 ```
 
-To explore the application manually, use the [standard launch commands](https://github.com/luiscoco/eshoplab-udemy#run-the-finished-shop). Open the Aspire dashboard and find **catalog**, **orders**, **payment-processor**, and **basket**.
+For manual exploration, use the [standard launch commands](https://github.com/luiscoco/eshoplab-udemy#run-the-finished-shop). Sign in as `student`. From **Orders**, open **Manage webhooks**.
 
-## Follow one checkout
+## Walk through the lesson
 
-1. Orders records the order and publishes a request for stock. Read `OrderWorkflow.cs` and follow the state and outbox write in the same transaction.
-2. Catalog holds inventory in its own database and replies with the result. Inspect the reservation ledger and the rule that rolls back a partially applied hold.
-3. Payment responds with a deterministic simulated result. Orders moves to Paid or Cancelled and tells Catalog to commit or release the hold.
-4. Basket reads the paid event and clears Redis only if the purchased version still matches. Orders has no direct Redis or Catalog database connection.
-5. The recovery exercise pre-seeds a stock hold and then replays recorded messages. Check that the duplicate cannot reserve stock again or clear a newer basket. It also checks that a decline releases the held stock.
+1. Select **Register local receiver**. The API checks the callback receiver configured by Aspire and saves the subscription for the signed-in shopper.
+2. Place a paid checkout. Return to the subscriptions page and refresh the delivery history. The entry correlates the order, signed callback, HTTP response, and attempt count.
+3. Open the [callback receiver](http://localhost:5185/) to see its verified receipts. The receiver checks the body signature and the timestamp and records each event once.
+4. Remove the subscription and verify that the registration button returns. Future orders can still complete, and the inactive subscription is excluded from delivery.
+5. Inspect `src/Shop.Webhooks`. The course uses a verified, fixed local callback destination and keeps its signing secret in the AppHost’s local configuration.
 
 ## What to look for
 
-A paid order still appears in the storefront timeline. A decline leaves the basket intact and restores the reserved units. Inspect the confirmed messages and their order IDs to follow the same order between services.
+A signed callback produces a **Delivered** row with its order ID, HTTP status, and attempt count. A removed subscription can be re-registered. Previous delivery records remain in the service database.
 
-![A shipped order after service-owned fulfillment](docs/screenshots/service-owned-checkout.png)
+![Delivered webhook in the running storefront](docs/screenshots/webhook-management.png)

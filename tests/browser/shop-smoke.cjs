@@ -43,6 +43,9 @@ async function main() {
     await page.locator('#password').fill(password);
     await page.locator('#kc-login').click();
     await page.getByText('Authenticated shopper').waitFor({ timeout: 35000 });
+    await page.goto(`${origin}/webhooks`);
+    await page.getByRole('button', { name: 'Register local receiver' }).click();
+    await page.getByRole('heading', { name: 'Delivery attempts' }).waitFor();
     const paid = await purchase(page, false);
     await page.getByRole('heading', { name: 'Order timeline' }).waitFor();
     for (const step of ['Submitted', 'AwaitingValidation', 'StockConfirmed', 'Paid']) {
@@ -51,6 +54,21 @@ async function main() {
     await page.getByRole('button', { name: 'Simulate shipment' }).click();
     await page.getByRole('heading', { name: 'Order Shipped' }).waitFor();
     await page.screenshot({path: path.join('artifacts', 'browser-shipped.png')});
+    const paidId = paid.split('/').at(-1);
+    const deliveryDeadline = Date.now() + 30000;
+    let deliveryRecorded = false;
+    while (Date.now() < deliveryDeadline) {
+      await page.goto(`${origin}/webhooks`);
+      if (await page.locator(`[data-order="${paidId}"]`).filter({ hasText: 'Delivered' }).count()) {
+        deliveryRecorded = true;
+        break;
+      }
+      await page.waitForTimeout(500);
+    }
+    assert.ok(deliveryRecorded, 'The signed webhook did not record a delivered attempt.');
+    await page.screenshot({path: path.join('artifacts', 'browser-webhooks.png')});
+    await page.getByRole('button', { name: 'Remove subscription' }).click();
+    await page.getByRole('button', { name: 'Register local receiver' }).waitFor();
     const cancelled = await purchase(page, true);
     assert.notEqual(paid, cancelled);
     let shopperCancelled;
@@ -64,6 +82,7 @@ async function main() {
     await page.locator(`a[href="${cancelled}"]`).waitFor();
     if (shopperCancelled) await page.locator(`a[href="${shopperCancelled}"]`).waitFor();
     console.log('Catalog, sign-in, payment outcomes, shipment, and order timeline passed.');
+    console.log('Webhook registration, signed delivery, attempt history, and removal passed.');
     if (shopperCancelled) console.log('Shopper cancellation during the grace period passed.');
   } finally {
     await browser.close();

@@ -8,7 +8,7 @@ var storefront = builder.AddDotnetProject("storefront", "../Shop.Storefront/Shop
 var postgres = builder.AddPostgres("postgres").WithImageTag("18-alpine").WithDataVolume();
 var catalogDb = postgres.AddDatabase("catalogdb");
 var ordersDb = postgres.AddDatabase("ordersdb");
-postgres.AddDatabase("webhooksdb");
+var webhooksDb = postgres.AddDatabase("webhooksdb");
 var redis = builder.AddRedis("basket-cache").WithImageTag("8.10");
 var broker = builder.AddRabbitMQ("event-broker").WithImageTag("4.4")
     .WithEnvironment("RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS", "+S 2:2 +SDio 2 +SDcpu 2");
@@ -58,8 +58,13 @@ storefront.WithEnvironment("OrdersUrl", orders.GetEndpoint("http")).WaitFor(orde
 var callbackKey = builder.AddParameter("callbackKey", secret: true);
 var receiver = builder.AddDotnetProject("webhook-receiver", "../Shop.WebhookReceiver/Shop.WebhookReceiver.csproj")
     .WithEnvironment("Webhook__Secret", callbackKey);
-orders.WithEnvironment("Webhook__Secret", callbackKey)
+var webhooks = builder.AddDotnetProject("webhooks", "../Shop.Webhooks/Shop.Webhooks.csproj")
+    .WithReference(webhooksDb).WaitFor(webhooksDb).WithReference(broker).WaitFor(broker)
+    .WaitForStart(identity).WaitForStart(receiver).WithHttpHealthCheck("/health")
+    .WithEnvironment("Identity__Authority", authority)
+    .WithEnvironment("Webhook__Secret", callbackKey)
     .WithEnvironment("Webhook__Receiver", receiver.GetEndpoint("http"));
+storefront.WithEnvironment("WebhooksUrl", webhooks.GetEndpoint("http")).WaitFor(webhooks);
 
 builder.AddDotnetProject("mobile-gateway", "../Shop.MobileGateway/Shop.MobileGateway.csproj")
     .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WithExternalHttpEndpoints().WaitFor(catalog);

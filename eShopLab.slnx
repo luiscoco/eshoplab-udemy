@@ -8,6 +8,7 @@
   <Project Path="src/Shop.Messaging/Shop.Messaging.csproj" />
   <Project Path="src/Shop.Payment/Shop.Payment.csproj" />
   <Project Path="src/Shop.WebhookReceiver/Shop.WebhookReceiver.csproj" />
+  <Project Path="src/Shop.Webhooks/Shop.Webhooks.csproj" />
   <Project Path="src/Shop.MobileGateway/Shop.MobileGateway.csproj" />
   <Project Path="tests/Shop.Tests/Shop.Tests.csproj" />
   <Project Path="tests/recovery/Shop.Recovery.csproj" />
