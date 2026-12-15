@@ -1,91 +1,33 @@
-# eShopLab
+﻿# Prove checkout survives replay
 
-**Build a working .NET shop from an empty folder.** This is the public companion for the forthcoming eShopLab Udemy course. Work through the checkpoints in order, or run the finished shop locally and follow a checkout from the basket to a paid or cancelled order.
+In this lesson you will run the same checks from a terminal and a pull request. The recovery exercise restarts the fulfillment path after a committed stock hold and then replays the original RabbitMQ event.
 
-[Start at the empty workspace](https://github.com/luiscoco/eshoplab-udemy/tree/step/00-start-here) · [Browse the checkpoints](#learning-path) · [Run the finished shop](#run-the-finished-shop)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/21-azure-publish) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/23-order-lifecycle)
 
-![The running eShopLab catalog with four original starter products](docs/screenshots/catalog.png)
+## Run this checkpoint
 
-## What you’ll build
-
-- A Blazor storefront with real starter photos, URL-based filters, and responsive product pages.
-- A Keycloak sign-in flow and a versioned gRPC basket backed by Redis.
-- PostgreSQL order snapshots, idempotent checkout, and a RabbitMQ outbox that drives stock reservation and simulated payment.
-- Signed local callbacks, browser smoke tests, and an Aspire trace for the checkout journey.
-
-## Run the finished shop
-
-Install [.NET SDK 11.0.101](https://dotnet.microsoft.com/en-us/download/dotnet/11.0), the course’s Aspire 17.0.1 CLI, and Docker Desktop in Linux container mode. See the [toolchain commands](docs/toolchain.md) for Windows. Run the following in PowerShell with Docker running.
+Start Docker, then run these commands from this branch. See the [toolchain guide](docs/toolchain.md) for .NET, Aspire and Node.js setup.
 
 ```powershell
-git clone https://github.com/luiscoco/eshoplab-udemy.git
-cd eshoplab-udemy
-$env:Parameters__callbackKey = [guid]::NewGuid().ToString('N')
-$env:Parameters__storefrontSecret = [guid]::NewGuid().ToString('N')
-$env:Parameters__shopperPassword = Read-Host 'Set a password for the local student account'
-$env:CatalogSeed__Enabled = 'true'
-aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
+dotnet test eShopLab.slnx
+npm ci
+npm run test:recovery
+npx playwright install chromium
+npm run test:browser:local
 ```
 
-Open the [storefront](http://localhost:5180/products), browse the four products, then open Account and sign in as `student` using the local password you chose. Add Canyon Mug and place an order with fictional shipping data. Use `ES` for the country code. The payment is simulated, and order history displays the final result.
+The recovery runner creates an isolated Compose project and removes its containers and volumes when finished. The browser runner starts its own Aspire AppHost and writes screenshots and a startup log under `artifacts/`.
 
-![A paid Canyon Mug demo order in the storefront](docs/screenshots/order-paid.png)
+## Follow the recovery path
 
-## Learning path
+1. Open `tests/recovery/Program.cs`. Follow the repeated checkout key and verify that it produces one order and one outbox event.
+2. Follow the fixture stock hold. Inventory starts at five units. The exercise commits a hold of two units and disposes that inventory component before changing the order.
+3. Start the new worker instances. The original delivery moves the order to Paid and leaves three units in stock.
+4. Replay the same outbox event after the shopper has changed the basket. The delivery must leave the new basket version and inventory intact.
+5. Review `.github/workflows/course-ci.yml`. Match its build, recovery, and browser steps to the local commands.
 
-Each branch has its own `README.md` with the run commands, expected result, and a browser or native preview where the checkpoint has a graphical output. Clone a checkpoint with `git clone --branch step/00-start-here https://github.com/luiscoco/eshoplab-udemy.git` or start your own work with `git switch -c my-catalog origin/step/06-catalog-api`.
+## What to look for
 
-| Checkpoint | What you build |
-|---|---|
-| [`00-start-here`](https://github.com/luiscoco/eshoplab-udemy/tree/step/00-start-here) | Start eShopLab from zero |
-| [`01-toolchain`](https://github.com/luiscoco/eshoplab-udemy/tree/step/01-toolchain) | Verify the development machine |
-| [`02-02-pin-the-sdk`](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-02-pin-the-sdk) | Pin the SDK and create the solution |
-| [`02-03-scaffold-storefront`](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-03-scaffold-storefront) | Scaffold the .NET solution and Blazor storefront |
-| [`02-04-run-with-aspire`](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-04-run-with-aspire) | Run the storefront through Aspire |
-| [`03-local-data-services`](https://github.com/luiscoco/eshoplab-udemy/tree/step/03-local-data-services) | Add PostgreSQL, Redis, and RabbitMQ |
-| [`04-catalog-schema`](https://github.com/luiscoco/eshoplab-udemy/tree/step/04-catalog-schema) | Create the EF Core catalog schema |
-| [`05-starter-catalog`](https://github.com/luiscoco/eshoplab-udemy/tree/step/05-starter-catalog) | Seed and validate the starter catalog |
-| [`06-catalog-api`](https://github.com/luiscoco/eshoplab-udemy/tree/step/06-catalog-api) | Expose product listing, details, and photos |
-| [`07-shopper-identity`](https://github.com/luiscoco/eshoplab-udemy/tree/step/07-shopper-identity) | Sign in with Keycloak and OpenID Connect |
-| [`08-versioned-basket`](https://github.com/luiscoco/eshoplab-udemy/tree/step/08-versioned-basket) | Isolate shopper baskets in Redis |
-| [`09-durable-orders`](https://github.com/luiscoco/eshoplab-udemy/tree/step/09-durable-orders) | Persist checkout and the outbox in one transaction |
-| [`10-rabbitmq-outbox`](https://github.com/luiscoco/eshoplab-udemy/tree/step/10-rabbitmq-outbox) | Publish committed order events to RabbitMQ |
-| [`11-stock-and-payment`](https://github.com/luiscoco/eshoplab-udemy/tree/step/11-stock-and-payment) | Reserve stock and simulate payment |
-| [`12-public-storefront`](https://github.com/luiscoco/eshoplab-udemy/tree/step/12-public-storefront) | Browse the Blazor catalog |
-| [`13-account-and-bag`](https://github.com/luiscoco/eshoplab-udemy/tree/step/13-account-and-bag) | Connect the account and versioned shopping bag |
-| [`14-checkout-and-order-history`](https://github.com/luiscoco/eshoplab-udemy/tree/step/14-checkout-and-order-history) | Submit and follow a simulated order |
-| [`15-signed-webhooks`](https://github.com/luiscoco/eshoplab-udemy/tree/step/15-signed-webhooks) | Deliver a signed order webhook |
-| [`16-responsive-shop`](https://github.com/luiscoco/eshoplab-udemy/tree/step/16-responsive-shop) | Make the shop work on a phone |
-| [`17-mobile-gateway`](https://github.com/luiscoco/eshoplab-udemy/tree/step/17-mobile-gateway) | Read catalog data from a Windows MAUI app |
-| [`18-test-the-shop`](https://github.com/luiscoco/eshoplab-udemy/tree/step/18-test-the-shop) | Test the checkout rules and browser journey |
-| [`19-trace-checkout`](https://github.com/luiscoco/eshoplab-udemy/tree/step/19-trace-checkout) | Trace a checkout through delivery and fulfillment |
-| [`20-fixture-search`](https://github.com/luiscoco/eshoplab-udemy/tree/step/20-fixture-search) | Explore deterministic product search |
-| [`21-azure-publish`](https://github.com/luiscoco/eshoplab-udemy/tree/step/21-azure-publish) | Review a local Azure Container Apps publish model |
+The recovery command prints four checkpoints for the repeated key, persisted hold, resumed fulfillment, and replay. The browser run reports Paid and Cancelled orders in order history.
 
-## How the local shop fits together
-
-```mermaid
-flowchart LR
-    Browser --> Storefront[Blazor Storefront]
-    Storefront --> Keycloak
-    Storefront --> Catalog
-    Storefront --> Basket[gRPC Basket]
-    Storefront --> Orders
-    Catalog --> CatalogDb[(PostgreSQL Catalog)]
-    Basket --> Redis
-    Orders --> OrdersDb[(PostgreSQL Orders and outbox)]
-    Orders --> RabbitMQ
-    RabbitMQ --> Fulfillment[Local stock and payment worker]
-    Fulfillment --> CatalogDb
-    Fulfillment --> Redis
-    RabbitMQ --> Callbacks[Signed callback worker]
-    Callbacks --> Receiver[Local receiver]
-```
-
-AppHost coordinates the development projects and containers. The companion keeps stock reservation and simulated payment together in one local worker so students can follow the full workflow on one machine. The optional labs add a Windows MAUI client, deterministic fixture search, and a local Azure publish model for the read-only catalog gateway.
-
-## Check your work
-
-Use the branch-specific checks while learning. On `main`, run `dotnet test tests/Shop.Tests/Shop.Tests.csproj` for the checkout rules. The [browser checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/18-test-the-shop) explains how to test the running shop and save screenshots of both payment outcomes.
-
-eShopLab is an original teaching project. The course uses [Microsoft’s eShop repository](https://github.com/dotnet/eShop) as an architecture reference.
+![Paid order from the eShopLab storefront](docs/screenshots/order-paid.png)

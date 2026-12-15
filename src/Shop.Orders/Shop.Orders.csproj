@@ -17,5 +17,8 @@
   <ItemGroup>
     <PackageReference Include="StackExchange.Redis" Version="2.8.58" />
   </ItemGroup>
-  <ItemGroup><InternalsVisibleTo Include="Shop.Tests" /></ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Shop.Tests" />
+    <InternalsVisibleTo Include="Shop.Recovery" />
+  </ItemGroup>
 </Project>
