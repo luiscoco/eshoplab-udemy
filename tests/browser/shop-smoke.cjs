@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
+const { mobileShopping } = require('./shop-mobile.cjs');
 
 const origin = process.env.ESHOP_STOREFRONT_URL || 'http://localhost:5180';
 const password = process.env.ESHOP_SHOPPER_PASSWORD;
@@ -138,6 +139,7 @@ async function main() {
       await operator.close();
     }
     console.log('Catalog facets, batch lookup, and operator authorization passed.');
+    await mobileShopping(page, origin, existing);
   } finally {
     await browser.close();
   }

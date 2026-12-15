@@ -73,7 +73,11 @@ var webhooks = builder.AddDotnetProject("webhooks", "../Shop.Webhooks/Shop.Webho
 storefront.WithEnvironment("WebhooksUrl", webhooks.GetEndpoint("http")).WaitFor(webhooks);
 
 builder.AddDotnetProject("mobile-gateway", "../Shop.MobileGateway/Shop.MobileGateway.csproj")
-    .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WithExternalHttpEndpoints().WaitFor(catalog);
+    .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http"))
+    .WithEnvironment("Identity__Authority", authority)
+    .WithEnvironment("BasketUrl", basket.GetEndpoint("http"))
+    .WithEnvironment("OrdersUrl", orders.GetEndpoint("http"))
+    .WithExternalHttpEndpoints().WaitFor(catalog).WaitFor(basket).WaitFor(orders);
 
 catalog.WithEnvironment("Search__Enabled", builder.Configuration["Search:Enabled"] ?? "false");
 

@@ -1,23 +1,23 @@
-# Finish the order operations
+# Take checkout to the mobile client
 
-Review an order before submitting it, persist its validation deadline, and restrict shipment to a signed-in operator.
+Sign a native client in through Keycloak, then browse, add to the basket, review checkout, and read the same orders as the web storefront.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/26-catalog-contracts) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/28-mobile-shopping)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/27-order-operations) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/29-webhook-destinations)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/27-01-details.md) for the manual exercise.
+Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/28-01-details.md) for the manual exercise.
 
 ```powershell
-dotnet test eShopLab.slnx
-npm run test:recovery
 npm run test:browser:local
+dotnet workload restore src/Shop.Mobile/Shop.Mobile.csproj
+dotnet build src/Shop.Mobile/Shop.Mobile.csproj -f net11.0-windows10.0.19041.0
 ```
 
 ## What to look for
 
-Students review a draft before checkout. Due orders can resume after a pause. Operators ship paid orders and the shopper sees the transition.
+The public client signs in through Keycloak, saves a versioned basket, submits through the mobile gateway, and reads its order history.
 
-![Verified checkpoint output](docs/screenshots/reference-27-01.png)
+![Verified checkpoint output](docs/screenshots/reference-28-01.png)
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/27-01.md) to reproduce this implementation from the previous branch.
+Open the [full coding-agent prompt and verification guide](docs/lessons/28-01.md) to reproduce this implementation from the previous branch.

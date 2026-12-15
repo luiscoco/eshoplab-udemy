@@ -60,6 +60,30 @@
       "defaultClientScopes": [
         "profile"
       ]
+    },
+    {
+      "clientId": "mobile",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "attributes": { "oauth2.device.authorization.grant.enabled": "true" },
+      "optionalClientScopes": ["basket", "orders"],
+      "defaultClientScopes": ["profile"],
+      "protocolMappers": [
+        {
+          "name": "Shop API audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "shop-api", "access.token.claim": "true" }
+        },
+        {
+          "name": "Shopper subject",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        }
+      ]
     }
   ],
   "clientScopes": [
