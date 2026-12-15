@@ -62,6 +62,19 @@ Each branch has its own `README.md` with the run commands, expected result, and 
 | [`20-fixture-search`](https://github.com/luiscoco/eshoplab-udemy/tree/step/20-fixture-search) | Explore deterministic product search |
 | [`21-azure-publish`](https://github.com/luiscoco/eshoplab-udemy/tree/step/21-azure-publish) | Review a local Azure Container Apps publish model |
 
+## Architecture extension
+
+Continue through these four optional lessons after the core course. Each branch includes its run instructions and expected results.
+
+| Checkpoint | Lesson |
+|---|---|
+| [22-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/22-checkout-recovery-ci) | Prove checkout survives replay |
+| [23-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/23-order-lifecycle) | Model the order lifecycle |
+| [24-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/24-service-owned-fulfillment) | Split fulfillment by service ownership |
+| [25-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/25-webhook-subscriptions) | Manage and audit webhook subscriptions |
+
+[Run the complete extension](https://github.com/luiscoco/eshoplab-udemy/tree/step/25-webhook-subscriptions) from the final webhook checkpoint.
+
 ## How the local shop fits together
 
 ```mermaid
