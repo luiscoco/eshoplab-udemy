@@ -39,4 +39,10 @@ var basket = builder.AddDotnetProject("basket", "../Shop.Basket/Shop.Basket.cspr
     .WithReference(redis).WaitFor(redis).WaitForStart(identity)
     .WithEnvironment("Identity__Authority", authority);
 
+var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.csproj")
+    .WithReference(ordersDb).WaitFor(ordersDb).WaitFor(catalog).WaitFor(basket)
+    .WithEnvironment("Identity__Authority", authority)
+    .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http"))
+    .WithEnvironment("BasketUrl", basket.GetEndpoint("http"));
+
 builder.Build().Run();

@@ -1,8 +1,8 @@
-# Isolate shopper baskets in Redis
+# Persist checkout and the outbox in one transaction
 
-Use an authenticated gRPC contract and compare the expected version in an atomic Redis operation.
+Quote authoritative catalog prices and replay a checkout by the signed-in shopper and request key.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/07-shopper-identity) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/09-durable-orders)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/08-versioned-basket) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/10-rabbitmq-outbox)
 
 ## Run this checkpoint
 
@@ -15,8 +15,8 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-Aspire lists `basket` and `basket-cache`. Sign in through `/account` to verify the shopper session. The shopping bag browser controls arrive at checkpoint 13.
+Open the `orders` endpoint from Aspire and visit `/health`. The Orders API accepts authenticated checkout requests and saves their event in PostgreSQL.
 
-![Isolate shopper baskets in Redis running locally](docs/screenshots/keycloak-signin.png)
+![Persist checkout and the outbox in one transaction running locally](docs/screenshots/keycloak-signin.png)
 
-Review `contracts/basket/v1/basket.proto` and the Lua compare-and-set script.
+The browser checkout form arrives at checkpoint 14.
