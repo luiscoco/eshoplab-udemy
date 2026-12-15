@@ -1,26 +1,21 @@
-# Read catalog data from a Windows MAUI app
+# Test the checkout rules and browser journey
 
-Expose just the catalog GET routes through YARP and run the optional native client separately.
+Run focused unit tests, then verify the signed-in happy path through the same browser routes students use.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/16-responsive-shop) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/18-test-the-shop)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/17-mobile-gateway) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/19-trace-checkout)
 
 ## Run this checkpoint
 
 ```powershell
-$env:Parameters__callbackKey = [guid]::NewGuid().ToString('N')
-$env:Parameters__storefrontSecret = [guid]::NewGuid().ToString('N')
-$env:Parameters__shopperPassword = Read-Host 'Set a password for the local student account'
-$env:CatalogSeed__Enabled = 'true'
-aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
-
-# In a second PowerShell window on Windows
-dotnet workload restore src/Shop.Mobile/Shop.Mobile.csproj
-dotnet publish src/Shop.Mobile/Shop.Mobile.csproj -c Release -f net11.0-windows10.0.19041.0 -p:RuntimeIdentifierOverride=win-x64 -p:WindowsPackageType=None -o artifacts/mobile-windows
-& .\artifacts\mobile-windows\Shop.Mobile.exe
+dotnet test tests/Shop.Tests/Shop.Tests.csproj
+npm ci
+npx playwright install chromium
+$env:ESHOP_SHOPPER_PASSWORD = Read-Host 'Enter the password of the student account on the running shop'
+npm run test:browser
 ```
 
 ## What to look for
 
-The native catalog shows four products. Select Canyon Mug to open its image and description. The screenshot is from the course Windows MAUI lab.
+Keep the AppHost from [the previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/17-mobile-gateway) running with starter seeding enabled. The browser test checks the four-item catalog, signs in, and follows paid and declined demo orders.
 
-![Read catalog data from a Windows MAUI app running locally](docs/screenshots/maui-catalog.png)
+![Test the checkout rules and browser journey running locally](docs/screenshots/order-paid.png)

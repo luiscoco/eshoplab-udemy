@@ -7,4 +7,5 @@
   <Project Path="src/Shop.Orders/Shop.Orders.csproj" />
   <Project Path="src/Shop.WebhookReceiver/Shop.WebhookReceiver.csproj" />
   <Project Path="src/Shop.MobileGateway/Shop.MobileGateway.csproj" />
+  <Project Path="tests/Shop.Tests/Shop.Tests.csproj" />
 </Solution>
