@@ -75,6 +75,8 @@ Continue through these four optional lessons after the core course. Each branch 
 
 [Run the complete extension](https://github.com/luiscoco/eshoplab-udemy/tree/step/25-webhook-subscriptions) from the final webhook checkpoint.
 
+[Architecture extension checks](https://github.com/luiscoco/eshoplab-udemy/actions/workflows/validate-architecture-extension.yml) runs the recovery and browser tests separately for every extension branch.
+
 ## How the local shop fits together
 
 ```mermaid

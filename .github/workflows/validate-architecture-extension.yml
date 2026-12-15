@@ -1,0 +1,46 @@
+name: Architecture extension checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/validate-architecture-extension.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify-checkpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        checkpoint:
+          - step/22-checkout-recovery-ci
+          - step/23-order-lifecycle
+          - step/24-service-owned-fulfillment
+          - step/25-webhook-subscriptions
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.checkpoint }}
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: dotnet tool install --global Aspire.Cli --version 17.0.1
+      - run: dotnet test eShopLab.slnx
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:recovery
+      - run: npm run test:browser:local
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: extension-checkpoint-${{ strategy.job-index }}
+          path: artifacts
+          if-no-files-found: ignore
