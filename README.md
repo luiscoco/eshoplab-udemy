@@ -1,8 +1,8 @@
-# Deliver a signed order webhook
+# Make the shop work on a phone
 
-Enable an owner-scoped local subscription, sign the exact callback bytes, and reject tampered or repeated deliveries.
+Reflow product cards and checkout controls, and keep keyboard focus visible.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/14-checkout-and-order-history) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/16-responsive-shop)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/15-signed-webhooks) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/17-mobile-gateway)
 
 ## Run this checkpoint
 
@@ -16,6 +16,6 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-Sign in, open **Orders**, and enable the local webhook. Place a paid demo order and open <http://localhost:5185>. The receiver displays the number of verified callbacks.
+Open <http://localhost:5180/products> at 390 CSS pixels in DevTools. The cards use one column. Tab through navigation and filters, then open a product to see the stacked detail layout.
 
-![Deliver a signed order webhook running locally](docs/screenshots/webhook-receiver.png)
+![Make the shop work on a phone running locally](docs/screenshots/catalog-mobile.png)

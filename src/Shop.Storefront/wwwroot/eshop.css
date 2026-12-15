@@ -33,3 +33,13 @@ body.shop-page input:not([type=hidden]), body.shop-page select { max-width: 100%
 body.shop-page input[type=checkbox] { display: inline-block; }
 .shop-action, body.shop-page .action { display: inline-block; min-height: 44px; margin: .45rem .4rem .45rem 0; padding: .55rem .95rem; border: 0; border-radius: .4rem; background: var(--green); color: white; text-decoration: none; }
 .shop-line { border-top: 1px solid var(--line); padding-block: .9rem; }
+
+@media (max-width: 700px) {
+    .shop-navigation, body.shop-page > header { align-items: flex-start; }
+    .shop-navigation nav, body.shop-page header nav { gap: .55rem .85rem; }
+    .shop-navigation nav a, body.shop-page header nav a { min-height: 44px; display: inline-flex; align-items: center; }
+    .shop-detail { grid-template-columns: 1fr; }
+    .shop-main, body.shop-page > main { padding-top: 1.25rem; }
+    body.shop-page article { padding: 1rem; }
+    body.shop-page input:not([type=hidden]):not([type=checkbox]) { min-height: 44px; width: 100%; }
+}
