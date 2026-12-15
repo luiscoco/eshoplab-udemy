@@ -5,6 +5,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.AddShopIdentity();
+builder.Services.AddHttpClient<ShopCatalogClient>(client =>
+    client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -28,6 +30,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapAccount();
+app.MapGet("/product-images/{id:guid}", (Guid id, ShopCatalogClient catalog, CancellationToken ct) => catalog.Image(id, ct));
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

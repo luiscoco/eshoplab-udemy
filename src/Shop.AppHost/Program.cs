@@ -47,4 +47,6 @@ var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.cspr
 orders.WithReference(broker).WaitFor(broker);
 orders.WithReference(catalogDb).WithReference(redis);
 
+storefront.WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WaitFor(catalog);
+
 builder.Build().Run();

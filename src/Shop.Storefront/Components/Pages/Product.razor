@@ -1,0 +1,46 @@
+@page "/products/{Id:guid}"
+@using Shop.Storefront
+@inject ShopCatalogClient Catalog
+
+<PageTitle>@(product?.Name ?? "Product") · eShopLab</PageTitle>
+
+<p><a href="/products">Back to catalog</a></p>
+@if (product is null)
+{
+    <h1>Product unavailable</h1>
+    <p>Return to the catalog to find an available product.</p>
+}
+else
+{
+    <div class="shop-detail">
+        @if (product.ImageUrl is not null)
+        {
+            <img src="@($"/product-images/{product.Id}")" alt="@product.AltText" width="650" height="480" />
+        }
+        <div>
+            <p class="shop-count">@product.Category</p>
+            <h1>@product.Name</h1>
+            <p>@product.Description</p>
+            <p class="shop-price">@ShopCatalogClient.Price(product.PriceMinor, product.Currency)</p>
+            @if (product.AvailableQuantity == 0)
+            {
+                <p class="shop-unavailable">Out of stock</p>
+            }
+            else
+            {
+                <p>In stock</p>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private ShopProduct? product;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { product = await Catalog.Find(Id); }
+        catch (HttpRequestException) { product = null; }
+    }
+}

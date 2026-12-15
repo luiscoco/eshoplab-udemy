@@ -1,0 +1,67 @@
+@page "/products"
+@using Shop.Storefront
+@inject ShopCatalogClient Catalog
+
+<PageTitle>Catalog · eShopLab</PageTitle>
+
+<header class="shop-heading">
+    <h1>Shop the catalog</h1>
+    <p>Everyday essentials from the eShopLab starter catalog.</p>
+</header>
+
+@if (listing is null)
+{
+    <p role="status">The catalog is getting ready. Refresh to try again.</p>
+}
+else
+{
+    <nav class="shop-filters" aria-label="Product categories">
+        <a aria-current="@(Category is null ? "page" : null)" href="/products">All products</a>
+        @foreach (var category in listing.Categories)
+        {
+            <a aria-current="@(Category == category ? "page" : null)" href="@PageLink(category, 1)">@category</a>
+        }
+    </nav>
+    <p class="shop-count">@listing.Total @(listing.Total == 1 ? "product" : "products")</p>
+    <div class="shop-grid">
+        @foreach (var item in listing.Items)
+        {
+            <article class="shop-card">
+                <a href="@($"/products/{item.Id}")">
+                    @if (item.ImageUrl is not null)
+                    {
+                        <img src="@($"/product-images/{item.Id}")" alt="@item.AltText" width="450" height="320" />
+                    }
+                    <h2>@item.Name</h2>
+                </a>
+                <p>@ShopCatalogClient.Price(item.PriceMinor, item.Currency)</p>
+                @if (item.AvailableQuantity == 0)
+                {
+                    <p class="shop-unavailable">Out of stock</p>
+                }
+            </article>
+        }
+    </div>
+    @if (listing.Page > 1 || listing.Page * listing.PageSize < listing.Total)
+    {
+        <nav class="shop-filters" aria-label="Catalog pages">
+            @if (listing.Page > 1) { <a href="@PageLink(Category, listing.Page - 1)">Previous page</a> }
+            @if (listing.Page * listing.PageSize < listing.Total) { <a href="@PageLink(Category, listing.Page + 1)">Next page</a> }
+        </nav>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] public string? Category { get; set; }
+    [SupplyParameterFromQuery] public int? Page { get; set; }
+    private CatalogResult? listing;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try { listing = await Catalog.List(Category, Math.Max(1, Page ?? 1)); }
+        catch (HttpRequestException) { listing = null; }
+    }
+
+    private static string PageLink(string? category, int page) =>
+        $"/products?category={Uri.EscapeDataString(category ?? "")}&page={page}";
+}

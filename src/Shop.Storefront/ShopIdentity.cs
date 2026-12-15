@@ -79,10 +79,10 @@ internal static class ShopIdentity
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <title>{HtmlEncoder.Default.Encode(title)} · eShopLab</title>
-          <link rel="stylesheet" href="/identity.css">
+          <link rel="stylesheet" href="/eshop.css">
         </head>
         <body class="shop-page">
-          <header><a class="shop-brand" href="/">eShopLab</a><nav aria-label="Shop"><a href="/account">Account</a></nav></header>
+          <header><a class="shop-brand" href="/products">eShopLab</a><nav aria-label="Shop"><a href="/account">Account</a></nav></header>
           <main><article>{body}</article></main>
         </body>
         </html>
