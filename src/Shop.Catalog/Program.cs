@@ -38,6 +38,7 @@ app.MapGet("/db-ready", async (CatalogDbContext db) =>
     return pending.Any() ? Results.StatusCode(503)
         : Results.Ok(new { database = db.Database.GetDbConnection().Database });
 });
+app.MapCatalog();
 app.MapDefaultEndpoints();
 app.Run();
 return 0;

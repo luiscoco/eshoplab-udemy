@@ -1,8 +1,8 @@
-# Seed and validate the starter catalog
+# Expose product listing, details, and photos
 
-Validate the four original product photos and insert missing items in a development transaction.
+Return stable pages from PostgreSQL, and keep image responses tied to the catalog record.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/04-catalog-schema) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/06-catalog-api)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/05-starter-catalog) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/07-shopper-identity)
 
 ## Run this checkpoint
 
@@ -13,6 +13,6 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-The Catalog log reports four inserts on a clean database. A second run reports four skipped rows. The storefront welcome page is available while you work on the API.
+Open `/api/v1/products?category=Drinkware&page=1` on the Catalog endpoint from Aspire. Compare the total of two items and open one of the returned image paths.
 
-![Seed and validate the starter catalog running locally](docs/screenshots/welcome.png)
+![Expose product listing, details, and photos running locally](docs/screenshots/welcome.png)
