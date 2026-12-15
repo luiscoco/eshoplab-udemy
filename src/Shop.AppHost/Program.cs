@@ -34,4 +34,9 @@ var identity = builder.AddKeycloak("identity", 5184).WithImageTag("26.8.2").With
 storefront.WithEnvironment("Identity__Authority", authority)
     .WithEnvironment("Identity__ClientSecret", storefrontSecret).WaitForStart(identity);
 
+var basket = builder.AddDotnetProject("basket", "../Shop.Basket/Shop.Basket.csproj")
+    .WithEndpoint("http", endpoint => endpoint.IsProxied = false)
+    .WithReference(redis).WaitFor(redis).WaitForStart(identity)
+    .WithEnvironment("Identity__Authority", authority);
+
 builder.Build().Run();

@@ -3,4 +3,5 @@
   <Project Path="src/Shop.ServiceDefaults/Shop.ServiceDefaults.csproj" />
   <Project Path="src/Shop.Storefront/Shop.Storefront.csproj" />
   <Project Path="src/Shop.Catalog/Shop.Catalog.csproj" />
+  <Project Path="src/Shop.Basket/Shop.Basket.csproj" />
 </Solution>

@@ -1,8 +1,8 @@
-# Sign in with Keycloak and OpenID Connect
+# Isolate shopper baskets in Redis
 
-Use authorization code with PKCE and a local storefront session.
+Use an authenticated gRPC contract and compare the expected version in an atomic Redis operation.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/06-catalog-api) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/08-versioned-basket)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/07-shopper-identity) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/09-durable-orders)
 
 ## Run this checkpoint
 
@@ -15,8 +15,8 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-Open <http://localhost:5180/account>. Keycloak asks you to sign in as `student` using the local password you chose. The browser returns to your eShopLab account.
+Aspire lists `basket` and `basket-cache`. Sign in through `/account` to verify the shopper session. The shopping bag browser controls arrive at checkpoint 13.
 
-![Sign in with Keycloak and OpenID Connect running locally](docs/screenshots/keycloak-signin.png)
+![Isolate shopper baskets in Redis running locally](docs/screenshots/keycloak-signin.png)
 
-The screenshot shows the course lab’s development realm sign-in page.
+Review `contracts/basket/v1/basket.proto` and the Lua compare-and-set script.

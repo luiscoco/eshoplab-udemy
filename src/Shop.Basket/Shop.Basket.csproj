@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.83.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <PackageReference Include="StackExchange.Redis" Version="2.8.58" />
+    <Protobuf Include="../../contracts/basket/v1/basket.proto" GrpcServices="Server" />
+    <None Update="Scripts/replace-basket.lua" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
