@@ -63,6 +63,7 @@ internal sealed class Fulfillment(NpgsqlDataSource orders, CatalogInventory inve
         using var activity = Traces.StartActivity("orders.fulfill", ActivityKind.Consumer, parent);
         activity?.SetTag("order.id", message.OrderId);
         await using var connection = await orders.OpenConnectionAsync(ct);
+        await WaitForGracePeriod(connection, message.OrderId, ct);
         await using var tx = await connection.BeginTransactionAsync(ct);
         string owner, version, status;
         bool decline;
@@ -81,21 +82,23 @@ internal sealed class Fulfillment(NpgsqlDataSource orders, CatalogInventory inve
         }
         if (status == "Submitted")
         {
+            await CheckoutStorage.Move(connection, tx, message.OrderId, OrderStatus.Submitted, OrderStatus.AwaitingValidation, null, ct);
             bool held;
             using (Traces.StartActivity("catalog.reserve_stock"))
                 held = await inventory.Reserve(message.OrderId, lines, ct);
             var reason = held ? null : "A product no longer has enough stock.";
             if (held)
             {
+                await CheckoutStorage.Move(connection, tx, message.OrderId, OrderStatus.AwaitingValidation, OrderStatus.StockConfirmed, null, ct);
                 using var payment = Traces.StartActivity("payment.simulate");
                 payment?.SetTag("payment.approved", !decline);
                 await inventory.Finish(message.OrderId, lines, commit: !decline, ct);
                 if (decline) reason = "The simulated payment was declined.";
             }
-            status = reason is null ? "Paid" : "Cancelled";
-            await using var update = CheckoutStorage.Command(connection, tx,
-                "UPDATE shop_orders SET status=$2,reason=NULLIF($3,'') WHERE id=$1", message.OrderId, status, reason ?? "");
-            await update.ExecuteNonQueryAsync(ct);
+            var next = reason is null ? OrderStatus.Paid : OrderStatus.Cancelled;
+            await CheckoutStorage.Move(connection, tx, message.OrderId,
+                held ? OrderStatus.StockConfirmed : OrderStatus.AwaitingValidation, next, reason, ct);
+            status = next.ToString();
             if (status == "Paid" && !string.IsNullOrEmpty(config["Webhook:Receiver"]))
             {
                 await using var signal = CheckoutStorage.Command(connection, tx, """
@@ -106,12 +109,25 @@ internal sealed class Fulfillment(NpgsqlDataSource orders, CatalogInventory inve
             Outcomes.Add(1, new KeyValuePair<string, object?>("status", status));
         }
         await tx.CommitAsync(ct);
-        if (status == "Paid")
+        if (status is "Paid" or "Shipped")
         {
             const string clear = "if redis.call('HGET', KEYS[1], 'version') == ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0";
             await cache.GetDatabase().ScriptEvaluateAsync(clear, [$"basket:{owner}"], [version]);
         }
         log.LogInformation("Order {OrderId} is {Status}.", message.OrderId, status);
+    }
+
+    private async Task WaitForGracePeriod(NpgsqlConnection connection, Guid id, CancellationToken ct)
+    {
+        var grace = Math.Clamp(config.GetValue<int>("OrderWorkflow:GraceSeconds"), 0, 45);
+        if (grace == 0) return;
+        await using var command = CheckoutStorage.Command(connection, null,
+            "SELECT created_at FROM shop_orders WHERE id=$1 AND status='Submitted'", id);
+        if (await command.ExecuteScalarAsync(ct) is DateTime created)
+        {
+            var remaining = created.AddSeconds(grace) - DateTime.UtcNow;
+            if (remaining > TimeSpan.Zero) await Task.Delay(remaining, ct);
+        }
     }
 }
 

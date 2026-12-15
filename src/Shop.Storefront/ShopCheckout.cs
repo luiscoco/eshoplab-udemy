@@ -71,7 +71,7 @@ internal static class ShopCheckout
             return Results.Redirect("/orders?webhook=enabled");
         }).RequireAuthorization();
 
-        app.MapGet("/orders/{id:guid}", async (Guid id, int? poll, HttpContext http, IHttpClientFactory clients, CancellationToken ct) =>
+        app.MapGet("/orders/{id:guid}", async (Guid id, int? poll, HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
         {
             using var orders = await OrdersClient(http, clients);
             using var response = await orders.GetAsync($"/api/orders/{id}", ct);
@@ -83,13 +83,42 @@ internal static class ShopCheckout
             foreach (var line in order.Lines)
                 body.Append($"<p>{ShopBasket.Encode(line.Name)} × {line.Quantity} · {ShopBasket.Encode(ShopCatalogClient.Price(line.PriceMinor, line.Currency))}</p>");
             body.Append($"<p>Total <strong>{ShopBasket.Encode(ShopCatalogClient.Price(order.TotalMinor, order.Lines.FirstOrDefault()?.Currency ?? "EUR"))}</strong></p>");
-            var attempts = Math.Clamp(poll ?? 0, 0, 15);
-            if (order.Status == "Submitted" && attempts < 15)
+            if (order.History is { Length: > 0 })
+            {
+                body.Append("<h2>Order timeline</h2><ol>");
+                foreach (var item in order.History)
+                    body.Append($"<li>{ShopBasket.Encode(item.Status)}</li>");
+                body.Append("</ol>");
+            }
+            if (order.Status == "Submitted")
+                body.Append(ActionForm(http, anti, id, "cancel", "Cancel order"));
+            if (order.Status == "Paid" && app.Environment.IsDevelopment())
+                body.Append(ActionForm(http, anti, id, "simulate-shipment", "Simulate shipment"));
+            var attempts = Math.Clamp(poll ?? 0, 0, 75);
+            if ((order.Status is "Submitted" or "AwaitingValidation" or "StockConfirmed") && attempts < 75)
                 body.Append($"<script>setTimeout(() => location.replace('/orders/{id}?poll={attempts + 1}'), 1500)</script>");
             body.Append("<p><a href=\"/orders\">Order history</a></p>");
             return ShopIdentity.Page("Order details", body.ToString());
         }).RequireAuthorization();
+
+        app.MapPost("/orders/{id:guid}/{action}", async (Guid id, string action, HttpContext http,
+            IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
+        {
+            if (action != "cancel" && (action != "simulate-shipment" || !app.Environment.IsDevelopment()))
+                return Results.NotFound();
+            await anti.ValidateRequestAsync(http);
+            using var orders = await OrdersClient(http, clients);
+            using var response = await orders.PostAsync($"/api/orders/{id}/{action}", null, ct);
+            if (response.StatusCode == HttpStatusCode.Conflict)
+                return ShopBasket.HtmlConflict("The order changed. Review its current status before trying again.", $"/orders/{id}");
+            if (response.StatusCode == HttpStatusCode.NotFound) return Results.NotFound();
+            response.EnsureSuccessStatusCode();
+            return Results.Redirect($"/orders/{id}");
+        }).RequireAuthorization();
     }
+
+    private static string ActionForm(HttpContext http, IAntiforgery anti, Guid id, string action, string label) =>
+        $"<form method=\"post\" action=\"/orders/{id}/{action}\">{ShopBasket.HiddenToken(http, anti)}<button class=\"shop-action\">{label}</button></form>";
 
     private static IResult Form(HttpContext http, IAntiforgery anti, Guid key, string version, Shipping address, bool decline, string? error = null)
     {
@@ -125,6 +154,7 @@ internal static class ShopCheckout
 
     private sealed record Shipping(string Recipient, string Street, string City, string PostalCode, string CountryCode);
     private sealed record Accepted(Guid OrderId);
-    private sealed record Order(Guid Id, string Status, string? Reason, Line[] Lines, long TotalMinor);
+    private sealed record Order(Guid Id, string Status, string? Reason, Line[] Lines, long TotalMinor, HistoryItem[]? History);
+    private sealed record HistoryItem(string Status);
     private sealed record Line(string Name, int Quantity, int PriceMinor, string Currency);
 }

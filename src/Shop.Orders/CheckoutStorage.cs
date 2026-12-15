@@ -20,6 +20,16 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
                 id uuid PRIMARY KEY, order_id uuid NOT NULL REFERENCES shop_orders(id), topic text NOT NULL,
                 sent_at timestamptz, trace_parent text, created_at timestamptz NOT NULL DEFAULT now()
             );
+            CREATE TABLE IF NOT EXISTS shop_order_transitions (
+                sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                order_id uuid NOT NULL REFERENCES shop_orders(id), status text NOT NULL,
+                reason text, recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+                UNIQUE(order_id, status)
+            );
+            INSERT INTO shop_order_transitions(order_id,status,reason)
+            SELECT o.id,o.status,o.reason FROM shop_orders o
+            WHERE NOT EXISTS (SELECT 1 FROM shop_order_transitions t WHERE t.order_id=o.id)
+            ON CONFLICT DO NOTHING;
             """);
         await schema.ExecuteNonQueryAsync(ct);
     }
@@ -55,6 +65,7 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
             return await FindRequest(connection, tx, owner, key, ct)
                 ?? throw new InvalidOperationException("The concurrent checkout request could not be loaded.");
 
+        await RecordTransition(connection, tx, id, OrderStatus.Submitted, null, ct);
         await using var outgoing = Command(connection, tx,
             "INSERT INTO shop_outbox(id,order_id,topic,trace_parent) VALUES($1,$2,'orders.submitted.v1',NULLIF($3,''))",
             Guid.NewGuid(), id, Activity.Current?.Id ?? "");
@@ -66,10 +77,62 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
     public async Task<OrderView?> Find(string owner, Guid id, CancellationToken ct)
     {
         await using var connection = await data.OpenConnectionAsync(ct);
-        await using var command = Command(connection, null,
-            "SELECT id,status,reason,lines::text FROM shop_orders WHERE owner=$1 AND id=$2", owner, id);
-        await using var rows = await command.ExecuteReaderAsync(ct);
-        return await rows.ReadAsync(ct) ? View(rows) : null;
+        // Both reads use the same snapshot so the current state and timeline agree.
+        await using var tx = await connection.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+        OrderView order;
+        await using (var command = Command(connection, tx,
+            "SELECT id,status,reason,lines::text FROM shop_orders WHERE owner=$1 AND id=$2", owner, id))
+        await using (var rows = await command.ExecuteReaderAsync(ct))
+        {
+            if (!await rows.ReadAsync(ct)) return null;
+            order = View(rows);
+        }
+        await using var history = Command(connection, tx,
+            "SELECT status,reason,recorded_at FROM shop_order_transitions WHERE order_id=$1 ORDER BY sequence", id);
+        await using var transitions = await history.ExecuteReaderAsync(ct);
+        var result = new List<OrderTransition>();
+        while (await transitions.ReadAsync(ct))
+            result.Add(new(transitions.GetString(0), transitions.IsDBNull(1) ? null : transitions.GetString(1),
+                transitions.GetDateTime(2)));
+        return order with { History = result };
+    }
+
+    public async Task<TransitionResult> ChangeByRequest(string owner, Guid id, OrderStatus next, CancellationToken ct)
+    {
+        await using var connection = await data.OpenConnectionAsync(ct);
+        await using var tx = await connection.BeginTransactionAsync(ct);
+        await using var read = Command(connection, tx,
+            "SELECT status FROM shop_orders WHERE id=$1 AND owner=$2 FOR UPDATE", id, owner);
+        if (await read.ExecuteScalarAsync(ct) is not string status) return TransitionResult.NotFound;
+        var current = Enum.Parse<OrderStatus>(status);
+        if (current == next) return TransitionResult.Changed;
+        if (!OrderLifecycle.CanChangeByRequest(current, next)) return TransitionResult.Invalid;
+        var reason = next == OrderStatus.Cancelled ? "The shopper cancelled this order before validation." : null;
+        await Move(connection, tx, id, current, next, reason, ct);
+        await tx.CommitAsync(ct);
+        return TransitionResult.Changed;
+    }
+
+    internal static async Task Move(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, OrderStatus current,
+        OrderStatus next, string? reason, CancellationToken ct)
+    {
+        if (!OrderLifecycle.CanMove(current, next))
+            throw new InvalidOperationException($"The order cannot move from {current} to {next}.");
+        await using var update = Command(connection, tx,
+            "UPDATE shop_orders SET status=$2,reason=NULLIF($3,'') WHERE id=$1 AND status=$4",
+            id, next.ToString(), reason ?? "", current.ToString());
+        if (await update.ExecuteNonQueryAsync(ct) != 1)
+            throw new InvalidOperationException("The order changed before its transition could be recorded.");
+        await RecordTransition(connection, tx, id, next, reason, ct);
+    }
+
+    private static async Task RecordTransition(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id,
+        OrderStatus status, string? reason, CancellationToken ct)
+    {
+        await using var entry = Command(connection, tx,
+            "INSERT INTO shop_order_transitions(order_id,status,reason) VALUES($1,$2,NULLIF($3,''))",
+            id, status.ToString(), reason ?? "");
+        await entry.ExecuteNonQueryAsync(ct);
     }
 
     public async Task<List<OrderView>> List(string owner, CancellationToken ct)
@@ -110,5 +173,6 @@ internal sealed record CheckoutReceipt(Guid Id, string RequestHash);
 internal sealed record OrderLine(Guid ProductId, string Name, int Quantity, int PriceMinor, string Currency);
 internal sealed record OrderView(Guid Id, string Status, string? Reason, OrderLine[] Lines)
 {
+    public IReadOnlyList<OrderTransition> History { get; init; } = [];
     public long TotalMinor => Lines.Sum(item => item.Quantity * (long)item.PriceMinor);
 }

@@ -61,8 +61,10 @@ async function main() {
     Parameters__storefrontSecret: randomUUID(),
     Parameters__shopperPassword: password,
     CatalogSeed__Enabled: 'true',
+    OrderWorkflow__GraceSeconds: '12',
     ESHOP_STOREFRONT_URL: storeOrigin,
     ESHOP_SHOPPER_PASSWORD: password,
+    ESHOP_TEST_CANCELLATION: '1',
   };
   const app = spawn(process.env.ESHOP_ASPIRE_CLI || 'aspire',
     ['run', '--non-interactive', '--apphost', 'src/Shop.AppHost/Shop.AppHost.csproj'], {

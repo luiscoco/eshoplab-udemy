@@ -46,6 +46,7 @@ var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.cspr
     .WithEnvironment("BasketUrl", basket.GetEndpoint("http"));
 orders.WithReference(broker).WaitFor(broker);
 orders.WithReference(catalogDb).WithReference(redis);
+orders.WithEnvironment("OrderWorkflow__GraceSeconds", builder.Configuration["OrderWorkflow:GraceSeconds"] ?? "0");
 
 storefront.WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WaitFor(catalog);
 storefront.WithEnvironment("BasketUrl", basket.GetEndpoint("http")).WaitFor(basket);

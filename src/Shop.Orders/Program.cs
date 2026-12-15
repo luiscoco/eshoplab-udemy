@@ -45,6 +45,15 @@ orders.MapGet("", async (HttpContext http, CheckoutStorage store, CancellationTo
     Results.Ok(await store.List(Subject(http), ct)));
 orders.MapGet("/{id:guid}", async (Guid id, HttpContext http, CheckoutStorage store, CancellationToken ct) =>
     await store.Find(Subject(http), id, ct) is { } order ? Results.Ok(order) : Results.NotFound());
+orders.MapPost("/{id:guid}/cancel", async (Guid id, HttpContext http, CheckoutStorage store, CancellationToken ct) =>
+    TransitionReply(await store.ChangeByRequest(Subject(http), id, OrderStatus.Cancelled, ct)));
+
+// This exercise has no real shipping provider. Expose the simulator only in Development.
+if (app.Environment.IsDevelopment())
+{
+    orders.MapPost("/{id:guid}/simulate-shipment", async (Guid id, HttpContext http, CheckoutStorage store, CancellationToken ct) =>
+        TransitionReply(await store.ChangeByRequest(Subject(http), id, OrderStatus.Shipped, ct)));
+}
 
 orders.MapPost("", async (CreateOrder request, HttpContext http, CheckoutStorage store, GrpcChannel basket,
     IHttpClientFactory clients, CancellationToken ct) =>
@@ -106,6 +115,12 @@ orders.MapPost("/webhook", async (HttpContext http, NpgsqlDataSource db, Cancell
 app.Run();
 
 static string Subject(HttpContext http) => http.User.FindFirst("sub")!.Value;
+static IResult TransitionReply(TransitionResult result) => result switch
+{
+    TransitionResult.Changed => Results.NoContent(),
+    TransitionResult.NotFound => Results.NotFound(),
+    _ => Results.Conflict(new { message = "This action is unavailable in the current order state." })
+};
 static IResult Reply(CheckoutReceipt saved, string requestHash) => saved.RequestHash == requestHash
     ? Results.Accepted($"/api/orders/{saved.Id}", new { orderId = saved.Id, status = "Submitted" })
     : Results.Conflict(new { message = "This checkout key already belongs to a different request." });

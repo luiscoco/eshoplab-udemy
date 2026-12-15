@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const origin = process.env.ESHOP_STOREFRONT_URL || 'http://localhost:5180';
 const password = process.env.ESHOP_SHOPPER_PASSWORD;
 
-async function purchase(page, decline) {
+async function purchase(page, decline, cancelEarly = false) {
   await page.goto(`${origin}/products?category=Drinkware&page=1`);
   await page.getByText('2 products', { exact: true }).waitFor();
   await page.getByRole('link', { name: /Canyon Mug/ }).click();
@@ -20,9 +20,10 @@ async function purchase(page, decline) {
   await page.getByLabel('Country code').fill('ES');
   if (decline) await page.getByLabel('Simulate a declined payment').check();
   await page.getByRole('button', { name: 'Place demo order' }).click();
-  const status = decline ? 'Cancelled' : 'Paid';
+  if (cancelEarly) await page.getByRole('button', { name: 'Cancel order' }).click();
+  const status = decline || cancelEarly ? 'Cancelled' : 'Paid';
   await page.getByRole('heading', { name: `Order ${status}` }).waitFor({ timeout: 45000 });
-  await page.screenshot({path: path.join('artifacts', `browser-${status.toLowerCase()}.png`)});
+  await page.screenshot({path: path.join('artifacts', `browser-${cancelEarly ? 'shopper-cancelled' : status.toLowerCase()}.png`)});
   return new URL(page.url()).pathname;
 }
 
@@ -43,12 +44,27 @@ async function main() {
     await page.locator('#kc-login').click();
     await page.getByText('Authenticated shopper').waitFor({ timeout: 35000 });
     const paid = await purchase(page, false);
+    await page.getByRole('heading', { name: 'Order timeline' }).waitFor();
+    for (const step of ['Submitted', 'AwaitingValidation', 'StockConfirmed', 'Paid']) {
+      await page.getByRole('listitem').filter({ hasText: new RegExp(`^${step}$`) }).waitFor();
+    }
+    await page.getByRole('button', { name: 'Simulate shipment' }).click();
+    await page.getByRole('heading', { name: 'Order Shipped' }).waitFor();
+    await page.screenshot({path: path.join('artifacts', 'browser-shipped.png')});
     const cancelled = await purchase(page, true);
     assert.notEqual(paid, cancelled);
+    let shopperCancelled;
+    if (process.env.ESHOP_TEST_CANCELLATION === '1') {
+      shopperCancelled = await purchase(page, false, true);
+      await page.getByText('The shopper cancelled this order before validation.').waitFor();
+      assert.notEqual(shopperCancelled, cancelled);
+    }
     await page.goto(`${origin}/orders`);
     await page.locator(`a[href="${paid}"]`).waitFor();
     await page.locator(`a[href="${cancelled}"]`).waitFor();
-    console.log('Catalog, sign-in, paid checkout, declined checkout, and order history passed.');
+    if (shopperCancelled) await page.locator(`a[href="${shopperCancelled}"]`).waitFor();
+    console.log('Catalog, sign-in, payment outcomes, shipment, and order timeline passed.');
+    if (shopperCancelled) console.log('Shopper cancellation during the grace period passed.');
   } finally {
     await browser.close();
   }

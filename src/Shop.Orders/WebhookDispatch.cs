@@ -58,7 +58,7 @@ internal sealed class WebhookDispatch(NpgsqlDataSource data, IConfiguration conf
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var lookup = CheckoutStorage.Command(connection, null, """
             SELECT o.owner FROM shop_orders o JOIN shop_webhook_subscriptions s ON s.owner=o.owner
-            WHERE o.id=$1 AND o.status='Paid'
+            WHERE o.id=$1 AND o.status IN ('Paid','Shipped')
             """, paid.OrderId);
         if (await lookup.ExecuteScalarAsync(ct) is not string owner || !Guid.TryParse(owner, out var identity)) return true;
 
