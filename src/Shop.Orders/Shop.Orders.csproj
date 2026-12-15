@@ -11,4 +11,7 @@
     <PackageReference Include="Npgsql" Version="11.0.0" />
     <Protobuf Include="../../contracts/basket/v1/basket.proto" GrpcServices="Client" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" Version="7.2.0" />
+  </ItemGroup>
 </Project>

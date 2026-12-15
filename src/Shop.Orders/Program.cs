@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("ordersdb")!));
 builder.Services.AddSingleton<CheckoutStorage>();
+builder.Services.AddHostedService<OutboxRelay>();
 builder.Services.AddSingleton(_ => GrpcChannel.ForAddress(builder.Configuration["BasketUrl"]!));
 builder.Services.AddHttpClient("catalog", client => client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 

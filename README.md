@@ -1,8 +1,8 @@
-# Persist checkout and the outbox in one transaction
+# Publish committed order events to RabbitMQ
 
-Quote authoritative catalog prices and replay a checkout by the signed-in shopper and request key.
+Relay each outbox row with broker confirmation and keep its order and event IDs stable.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/08-versioned-basket) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/10-rabbitmq-outbox)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/09-durable-orders) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/11-stock-and-payment)
 
 ## Run this checkpoint
 
@@ -15,8 +15,6 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-Open the `orders` endpoint from Aspire and visit `/health`. The Orders API accepts authenticated checkout requests and saves their event in PostgreSQL.
+Aspire shows `event-broker` and `orders`. The orders process creates the durable `orders.fulfillment` queue and binds `orders.submitted.v1` to `shop.events`.
 
-![Persist checkout and the outbox in one transaction running locally](docs/screenshots/keycloak-signin.png)
-
-The browser checkout form arrives at checkpoint 14.
+![Publish committed order events to RabbitMQ running locally](docs/screenshots/keycloak-signin.png)

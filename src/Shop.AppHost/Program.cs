@@ -44,5 +44,6 @@ var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.cspr
     .WithEnvironment("Identity__Authority", authority)
     .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http"))
     .WithEnvironment("BasketUrl", basket.GetEndpoint("http"));
+orders.WithReference(broker).WaitFor(broker);
 
 builder.Build().Run();
