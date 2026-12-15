@@ -57,4 +57,7 @@ var receiver = builder.AddDotnetProject("webhook-receiver", "../Shop.WebhookRece
 orders.WithEnvironment("Webhook__Secret", callbackKey)
     .WithEnvironment("Webhook__Receiver", receiver.GetEndpoint("http"));
 
+builder.AddDotnetProject("mobile-gateway", "../Shop.MobileGateway/Shop.MobileGateway.csproj")
+    .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WithExternalHttpEndpoints().WaitFor(catalog);
+
 builder.Build().Run();
