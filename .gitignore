@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+.aspire/
+artifacts/
+TestResults/
+playwright-report/
+node_modules/
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+*.log
+appsettings.Local.json
