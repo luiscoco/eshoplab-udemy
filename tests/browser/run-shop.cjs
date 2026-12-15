@@ -63,6 +63,7 @@ async function main() {
     Parameters__shopperPassword: password,
     Parameters__operatorPassword: operatorPassword,
     CatalogSeed__Enabled: 'true',
+    ShopLab__EphemeralData: 'true',
     OrderWorkflow__GraceSeconds: '12',
     ESHOP_STOREFRONT_URL: storeOrigin,
     ESHOP_SHOPPER_PASSWORD: password,
@@ -85,7 +86,7 @@ async function main() {
     await runBrowser(env);
   } catch (error) {
     if (app.exitCode === null && app.signalCode === null) {
-      for (const command of [['describe'], ['logs', 'catalog'], ['logs', 'storefront'], ['logs', 'identity']]) {
+      for (const command of [['describe'], ['logs', 'postgres'], ['logs', 'catalog'], ['logs', 'storefront'], ['logs', 'identity']]) {
         spawnSync(cli, [...command, '--apphost', appHost, '--non-interactive'],
           { cwd: root, env, stdio: ['ignore', log.fd, log.fd], timeout: 20_000, windowsHide: true });
       }

@@ -18,4 +18,6 @@ npm run test:browser:local
 
 Students review a draft before checkout. Due orders can resume after a pause. Operators ship paid orders and the shopper sees the transition.
 
+![Verified checkpoint output](docs/screenshots/reference-27-01.png)
+
 Open the [full coding-agent prompt and verification guide](docs/lessons/27-01.md) to reproduce this implementation from the previous branch.

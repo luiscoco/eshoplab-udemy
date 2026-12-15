@@ -5,7 +5,9 @@ var builder = DistributedApplication.CreateBuilder(args);
 var storefront = builder.AddDotnetProject("storefront", "../Shop.Storefront/Shop.Storefront.csproj")
     .WithExternalHttpEndpoints().WithHttpHealthCheck("/health");
 
-var postgres = builder.AddPostgres("postgres").WithImageTag("18-alpine").WithDataVolume();
+var postgres = builder.AddPostgres("postgres").WithImageTag("18-alpine");
+if (!string.Equals(builder.Configuration["ShopLab:EphemeralData"], "true", StringComparison.OrdinalIgnoreCase))
+    postgres.WithDataVolume();
 var catalogDb = postgres.AddDatabase("catalogdb");
 var ordersDb = postgres.AddDatabase("ordersdb");
 var webhooksDb = postgres.AddDatabase("webhooksdb");
