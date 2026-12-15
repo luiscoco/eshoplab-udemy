@@ -64,7 +64,7 @@ Each branch has its own `README.md` with the run commands, expected result, and 
 
 ## Architecture extension
 
-Continue through these four optional lessons after the core course. Each branch includes its run instructions and expected results.
+Continue through these optional lessons after the core course. Each branch includes its run instructions and expected results.
 
 | Checkpoint | Lesson |
 |---|---|
@@ -73,7 +73,19 @@ Continue through these four optional lessons after the core course. Each branch 
 | [24-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/24-service-owned-fulfillment) | Split fulfillment by service ownership |
 | [25-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/25-webhook-subscriptions) | Manage and audit webhook subscriptions |
 
-[Run the complete extension](https://github.com/luiscoco/eshoplab-udemy/tree/step/25-webhook-subscriptions) from the final webhook checkpoint.
+## eShop reference architecture lessons
+
+Continue after checkpoint 25 with Catalog management, durable order validation, a native shopping client, webhook routing, and a full Azure Container Apps deployment model.
+
+| Checkpoint | Lesson |
+|---|---|
+| [26-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/26-catalog-contracts) | Expand the Catalog API |
+| [27-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/27-order-operations) | Finish the order operations |
+| [28-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/28-mobile-shopping) | Take checkout to the mobile client |
+| [29-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/29-webhook-destinations) | Deliver webhooks to multiple destinations |
+| [30-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/30-full-azure-model) | Publish the full shop deployment model |
+
+[Run the complete extension](https://github.com/luiscoco/eshoplab-udemy/tree/step/30-full-azure-model) from the final checkpoint.
 
 [Architecture extension checks](https://github.com/luiscoco/eshoplab-udemy/actions/workflows/validate-architecture-extension.yml) runs the recovery and browser tests separately for every extension branch.
 

@@ -21,6 +21,11 @@ jobs:
           - step/23-order-lifecycle
           - step/24-service-owned-fulfillment
           - step/25-webhook-subscriptions
+          - step/26-catalog-contracts
+          - step/27-order-operations
+          - step/28-mobile-shopping
+          - step/29-webhook-destinations
+          - step/30-full-azure-model
     steps:
       - uses: actions/checkout@v5
         with:
