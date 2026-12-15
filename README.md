@@ -1,16 +1,18 @@
-# Pin the SDK and create the solution
+# Scaffold the .NET solution and Blazor storefront
 
-Create an empty solution and select the .NET SDK before scaffolding projects.
+Add AppHost, ServiceDefaults, and the first browser page.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/01-toolchain) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-03-scaffold-storefront)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-02-pin-the-sdk) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-04-run-with-aspire)
 
 ## Run this checkpoint
 
 ```powershell
-dotnet --version
-dotnet sln eShopLab.slnx list
+dotnet build eShopLab.slnx
+dotnet run --project src/Shop.Storefront
 ```
 
 ## What to look for
 
-The SDK resolves to `11.0.101` or a compatible patch. The solution contains no projects yet.
+Open <http://localhost:5180>. The first Blazor page displays **Welcome to eShopLab**.
+
+![Scaffold the .NET solution and Blazor storefront running locally](docs/screenshots/welcome.png)

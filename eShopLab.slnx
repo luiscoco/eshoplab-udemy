@@ -1,3 +1,5 @@
 <Solution>
-
+  <Project Path="src/Shop.AppHost/Shop.AppHost.csproj" />
+  <Project Path="src/Shop.ServiceDefaults/Shop.ServiceDefaults.csproj" />
+  <Project Path="src/Shop.Storefront/Shop.Storefront.csproj" />
 </Solution>
