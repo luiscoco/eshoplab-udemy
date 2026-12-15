@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "products": [
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0101",
+      "sku": "CL-MUG-300",
+      "name": "Canyon Mug",
+      "category": "Drinkware",
+      "description": "A 300 ml stoneware mug with a sand-colored, speckled matte glaze and a rounded handle.",
+      "priceMinor": 1490,
+      "currency": "EUR",
+      "availableQuantity": 48,
+      "image": {
+        "fileName": "canyon-mug.png",
+        "altText": "Speckled sand-colored stoneware mug with a rounded handle.",
+        "contentType": "image/png",
+        "sha256": "c05598d70511a0b3f1a4be08d927ef28737d16c6470d2712454a7a5fd0fbb0a4"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0102",
+      "sku": "TR-FLASK-750",
+      "name": "Trail Flask",
+      "category": "Drinkware",
+      "description": "A 750 ml forest-green insulated stainless steel flask with a carry loop on the lid.",
+      "priceMinor": 2750,
+      "currency": "EUR",
+      "availableQuantity": 30,
+      "image": {
+        "fileName": "trail-flask.png",
+        "altText": "Upright forest-green insulated flask with a loop on its cap.",
+        "contentType": "image/png",
+        "sha256": "d562b15faf07207b42ecd79309c77b0cef7967d4c6d9ca5eb2c6811e3f147430"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0103",
+      "sku": "CV-PACK-18",
+      "name": "Canvas Pack",
+      "category": "Carry",
+      "description": "An olive 18 litre canvas daypack with a front pocket and tan zipper pulls.",
+      "priceMinor": 4900,
+      "currency": "EUR",
+      "availableQuantity": 12,
+      "image": {
+        "fileName": "canvas-pack.png",
+        "altText": "Olive canvas backpack with a front pocket and tan zipper pulls.",
+        "contentType": "image/png",
+        "sha256": "f3dbe492fc00b3f3fb12bb299fd75d487181c0e8f910d19fc7b87ce5c3a16597"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0104",
+      "sku": "PD-KIT-A5",
+      "name": "Paper Desk Kit",
+      "category": "Stationery",
+      "description": "A rust-colored A5 notebook, natural wooden pencil, and a set of cream note cards.",
+      "priceMinor": 1250,
+      "currency": "EUR",
+      "availableQuantity": 0,
+      "image": {
+        "fileName": "paper-desk-kit.png",
+        "altText": "Rust cloth-bound notebook beside a wooden pencil and cream note cards.",
+        "contentType": "image/png",
+        "sha256": "baba272af173c5241635db6017f618ca85fbbb1817c11816f956e312457c3327"
+      }
+    }
+  ]
+}

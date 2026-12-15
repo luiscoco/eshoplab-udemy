@@ -16,5 +16,7 @@ var broker = builder.AddRabbitMQ("event-broker").WithImageTag("4.4")
 
 var catalog = builder.AddDotnetProject("catalog", "../Shop.Catalog/Shop.Catalog.csproj")
     .WithReference(catalogDb).WaitFor(catalogDb).WithHttpHealthCheck("/db-ready");
+catalog.WithEnvironment("CatalogSeed__Enabled",
+    builder.Configuration["CatalogSeed:Enabled"] ?? "false");
 
 builder.Build().Run();

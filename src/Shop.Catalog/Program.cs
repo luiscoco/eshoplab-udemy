@@ -1,5 +1,21 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.Catalog.Data;
+using Shop.Catalog.Seed;
+
+if (args.Contains("--validate-fixtures", StringComparer.Ordinal))
+{
+    try
+    {
+        var products = await CatalogFixtureReader.ReadAsync(CancellationToken.None);
+        Console.WriteLine($"Validated {products.Count} products and their image checksums.");
+        return 0;
+    }
+    catch (InvalidDataException error)
+    {
+        Console.Error.WriteLine(error.Message);
+        return 2;
+    }
+}
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -11,6 +27,10 @@ if (app.Environment.IsDevelopment())
     await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
     await db.Database.MigrateAsync();
+
+    if (app.Configuration.GetValue<bool>("CatalogSeed:Enabled"))
+        await CatalogSeeder.Apply(db, app.Lifetime.ApplicationStopping);
+
 }
 app.MapGet("/db-ready", async (CatalogDbContext db) =>
 {
