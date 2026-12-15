@@ -5,6 +5,8 @@
   <Project Path="src/Shop.Catalog/Shop.Catalog.csproj" />
   <Project Path="src/Shop.Basket/Shop.Basket.csproj" />
   <Project Path="src/Shop.Orders/Shop.Orders.csproj" />
+  <Project Path="src/Shop.Messaging/Shop.Messaging.csproj" />
+  <Project Path="src/Shop.Payment/Shop.Payment.csproj" />
   <Project Path="src/Shop.WebhookReceiver/Shop.WebhookReceiver.csproj" />
   <Project Path="src/Shop.MobileGateway/Shop.MobileGateway.csproj" />
   <Project Path="tests/Shop.Tests/Shop.Tests.csproj" />

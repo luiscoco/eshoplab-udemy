@@ -2,6 +2,7 @@ using System.Text.Json;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Shop.Basket;
 using Shop.Basket.Contracts;
 using StackExchange.Redis;
 
@@ -21,6 +22,7 @@ builder.Services.AddAuthorizationBuilder().AddPolicy("basket", policy => policy
         claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("basket", StringComparer.Ordinal))));
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("basket-cache")!));
+builder.Services.AddHostedService<BasketPaidWorker>();
 var app = builder.Build();
 app.UseAuthentication();
 app.UseAuthorization();

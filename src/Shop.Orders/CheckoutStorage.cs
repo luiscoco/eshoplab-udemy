@@ -20,6 +20,7 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
                 id uuid PRIMARY KEY, order_id uuid NOT NULL REFERENCES shop_orders(id), topic text NOT NULL,
                 sent_at timestamptz, trace_parent text, created_at timestamptz NOT NULL DEFAULT now()
             );
+            ALTER TABLE shop_outbox ADD COLUMN IF NOT EXISTS payload jsonb;
             CREATE TABLE IF NOT EXISTS shop_order_transitions (
                 sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 order_id uuid NOT NULL REFERENCES shop_orders(id), status text NOT NULL,

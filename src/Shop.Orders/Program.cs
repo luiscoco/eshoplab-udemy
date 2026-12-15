@@ -5,19 +5,15 @@ using Grpc.Net.Client;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Npgsql;
 using Shop.Basket.Contracts;
+using Shop.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
-builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing => tracing.AddSource(Fulfillment.Instrumentation))
-    .WithMetrics(metrics => metrics.AddMeter(Fulfillment.Instrumentation));
+builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(MessageWorker.Instrumentation));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("ordersdb")!));
 builder.Services.AddSingleton<CheckoutStorage>();
 builder.Services.AddHostedService<OutboxRelay>();
-builder.Services.AddSingleton<CatalogInventory>();
-builder.Services.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(_ =>
-    StackExchange.Redis.ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("basket-cache")!));
-builder.Services.AddHostedService<Fulfillment>();
+builder.Services.AddHostedService<OrderWorkflow>();
 builder.Services.AddHttpClient("receiver", client => client.BaseAddress = new Uri(builder.Configuration["Webhook:Receiver"]!));
 builder.Services.AddHostedService<WebhookDispatch>();
 builder.Services.AddSingleton(_ => GrpcChannel.ForAddress(builder.Configuration["BasketUrl"]!));

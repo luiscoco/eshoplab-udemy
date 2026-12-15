@@ -8,14 +8,14 @@ var storefront = builder.AddDotnetProject("storefront", "../Shop.Storefront/Shop
 var postgres = builder.AddPostgres("postgres").WithImageTag("18-alpine").WithDataVolume();
 var catalogDb = postgres.AddDatabase("catalogdb");
 var ordersDb = postgres.AddDatabase("ordersdb");
-postgres.AddDatabase("paymentsdb");
 postgres.AddDatabase("webhooksdb");
 var redis = builder.AddRedis("basket-cache").WithImageTag("8.10");
 var broker = builder.AddRabbitMQ("event-broker").WithImageTag("4.4")
     .WithEnvironment("RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS", "+S 2:2 +SDio 2 +SDcpu 2");
 
 var catalog = builder.AddDotnetProject("catalog", "../Shop.Catalog/Shop.Catalog.csproj")
-    .WithReference(catalogDb).WaitFor(catalogDb).WithHttpHealthCheck("/db-ready");
+    .WithReference(catalogDb).WaitFor(catalogDb).WithHttpHealthCheck("/db-ready")
+    .WithReference(broker).WaitFor(broker);
 catalog.WithEnvironment("CatalogSeed__Enabled",
     builder.Configuration["CatalogSeed:Enabled"] ?? "false");
 
@@ -37,6 +37,7 @@ storefront.WithEnvironment("Identity__Authority", authority)
 var basket = builder.AddDotnetProject("basket", "../Shop.Basket/Shop.Basket.csproj")
     .WithEndpoint("http", endpoint => endpoint.IsProxied = false)
     .WithReference(redis).WaitFor(redis).WaitForStart(identity)
+    .WithReference(broker).WaitFor(broker)
     .WithEnvironment("Identity__Authority", authority);
 
 var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.csproj")
@@ -45,8 +46,10 @@ var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.cspr
     .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http"))
     .WithEnvironment("BasketUrl", basket.GetEndpoint("http"));
 orders.WithReference(broker).WaitFor(broker);
-orders.WithReference(catalogDb).WithReference(redis);
 orders.WithEnvironment("OrderWorkflow__GraceSeconds", builder.Configuration["OrderWorkflow:GraceSeconds"] ?? "0");
+
+builder.AddDotnetProject("payment-processor", "../Shop.Payment/Shop.Payment.csproj")
+    .WithReference(broker).WaitFor(broker);
 
 storefront.WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WaitFor(catalog);
 storefront.WithEnvironment("BasketUrl", basket.GetEndpoint("http")).WaitFor(basket);

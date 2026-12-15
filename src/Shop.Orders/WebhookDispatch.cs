@@ -4,53 +4,15 @@ using System.Text.Json;
 using Npgsql;
 using RabbitMQ.Client;
 
-internal sealed class WebhookDispatch(NpgsqlDataSource data, IConfiguration config, IHttpClientFactory clients,
-    ILogger<WebhookDispatch> log) : BackgroundService
-{
-    private const string QueueName = "webhooks.paid";
+using Shop.Messaging;
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+internal sealed class WebhookDispatch(NpgsqlDataSource data, IConfiguration config, IHttpClientFactory clients,
+    ILogger<WebhookDispatch> log) : MessageWorker(config, log, Broker.WebhooksQueue)
+{
+    protected override async Task Handle(IChannel channel, ShopEvent paid, CancellationToken ct)
     {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await using var connection = await Broker.Factory(config).CreateConnectionAsync(stoppingToken);
-                await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
-                await Broker.Declare(channel, QueueName, Broker.PaidTopic, stoppingToken);
-                while (!stoppingToken.IsCancellationRequested)
-                {
-                    var message = await channel.BasicGetAsync(QueueName, autoAck: false, stoppingToken);
-                    if (message is null)
-                    {
-                        await Task.Delay(TimeSpan.FromMilliseconds(400), stoppingToken);
-                        continue;
-                    }
-                    try
-                    {
-                        var paid = JsonSerializer.Deserialize<ShopEvent>(message.Body.Span, CheckoutStorage.Json)!;
-                        var accepted = await Deliver(paid, stoppingToken);
-                        if (accepted) await channel.BasicAckAsync(message.DeliveryTag, multiple: false, stoppingToken);
-                        else await channel.BasicNackAsync(message.DeliveryTag, multiple: false, requeue: false, stoppingToken);
-                    }
-                    catch (JsonException)
-                    {
-                        await channel.BasicNackAsync(message.DeliveryTag, multiple: false, requeue: false, stoppingToken);
-                    }
-                    catch (Exception error) when (!stoppingToken.IsCancellationRequested)
-                    {
-                        log.LogWarning("Local callback will retry after {ErrorType}.", error.GetType().Name);
-                        await channel.BasicNackAsync(message.DeliveryTag, multiple: false, requeue: true, stoppingToken);
-                        await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
-                    }
-                }
-            }
-            catch (Exception error) when (!stoppingToken.IsCancellationRequested)
-            {
-                log.LogWarning("Local callback worker will reconnect after {ErrorType}.", error.GetType().Name);
-                await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
-            }
-        }
+        if (!await Deliver(paid, ct))
+            throw new InvalidDataException("The configured webhook receiver rejected the callback.");
     }
 
     private async Task<bool> Deliver(ShopEvent paid, CancellationToken ct)
@@ -65,7 +27,7 @@ internal sealed class WebhookDispatch(NpgsqlDataSource data, IConfiguration conf
         var body = JsonSerializer.SerializeToUtf8Bytes(new { id = paid.EventId, orderId = paid.OrderId, owner = identity, type = "order.paid" });
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
         using var mac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256,
-            Encoding.UTF8.GetBytes(config["Webhook:Secret"]!));
+            Encoding.UTF8.GetBytes(Configuration["Webhook:Secret"]!));
         mac.AppendData(Encoding.ASCII.GetBytes(timestamp + "."));
         mac.AppendData(body);
         using var content = new ByteArrayContent(body);

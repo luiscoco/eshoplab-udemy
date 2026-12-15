@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Shop.Catalog.Data;
 using Shop.Catalog.Seed;
+using Shop.Catalog.Inventory;
+using Npgsql;
+using Shop.Messaging;
 
 if (args.Contains("--validate-fixtures", StringComparer.Ordinal))
 {
@@ -19,6 +22,11 @@ if (args.Contains("--validate-fixtures", StringComparer.Ordinal))
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(MessageWorker.Instrumentation));
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("catalogdb")!));
+builder.Services.AddSingleton<CatalogReservations>();
+var managesInventory = !string.IsNullOrEmpty(builder.Configuration.GetConnectionString("event-broker"));
+if (managesInventory) builder.Services.AddHostedService<CatalogStockWorker>();
 builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("catalogdb")));
 var app = builder.Build();
@@ -32,6 +40,8 @@ if (app.Environment.IsDevelopment())
         await CatalogSeeder.Apply(db, app.Lifetime.ApplicationStopping);
 
 }
+if (managesInventory)
+    await app.Services.GetRequiredService<CatalogReservations>().Initialize(app.Lifetime.ApplicationStopping);
 app.MapGet("/db-ready", async (CatalogDbContext db) =>
 {
     var pending = await db.Database.GetPendingMigrationsAsync();

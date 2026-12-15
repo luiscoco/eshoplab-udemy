@@ -2,6 +2,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using Microsoft.Extensions.Hosting;
+using Shop.Basket;
+using Shop.Catalog.Inventory;
+using Shop.Messaging;
+using Shop.Payment;
 using StackExchange.Redis;
 
 using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(75));
@@ -31,23 +36,22 @@ await Execute(catalog, "INSERT INTO products VALUES($1, 5)", product);
 await cache.HashSetAsync(basket, "version", version);
 var items = new List<OrderLine> { new(product, "Recovery fixture", 2, 1500, "EUR") };
 var address = new ShippingAddress("Demo Shopper", "1 Demo Lane", "Madrid", "28001", "ES");
+var stockLines = new[] { new StockLine(product, 2) };
 var receipt = await storage.Insert(owner, key, "same-request", version, address, items, decline: false, ct);
 var repeated = await storage.Insert(owner, key, "same-request", version, address, items, decline: false, ct);
 Check(repeated.Id == receipt.Id, "The same checkout key returned a different order.");
 Check((long)(await Read(orders, "SELECT count(*) FROM shop_outbox"))! == 1, "The repeated checkout created another event.");
 Console.WriteLine("Repeated checkout kept one order and one outbox event.");
 
-// Persist the exact inventory effect that survives a stop before the order update.
-await using (var beforeRestart = new CatalogInventory(config))
-{
-    await beforeRestart.Initialize(ct);
-    Check(await beforeRestart.Reserve(receipt.Id, items.ToArray(), ct), "Could not hold fixture inventory.");
-}
+// Catalog can persist a reservation before an ordering worker sees the result.
+var reservations = new CatalogReservations(catalog);
+await reservations.Initialize(ct);
+Check(await reservations.Reserve(receipt.Id, stockLines, ct), "Could not hold fixture inventory.");
 Check(await Quantity() == 3, "The initial reservation did not take exactly two items.");
 Check((await storage.Find(owner, receipt.Id, ct))?.Status == "Submitted", "Expected an unfinished order after the reservation.");
-Console.WriteLine("Persisted a stock hold and disposed the inventory component before updating the order.");
+Console.WriteLine("Persisted a Catalog stock hold before the ordering worker saw its result.");
 
-await RunWorkers();
+await RunWorkers(paid: true, replay: false);
 Check((await storage.Find(owner, receipt.Id, ct))?.Status == "Paid", "Restarted fulfillment did not finish payment.");
 Check(await Quantity() == 3, "Restarted fulfillment took stock twice.");
 Check(!await cache.KeyExistsAsync(basket), "The purchased basket version was not removed.");
@@ -55,30 +59,45 @@ Console.WriteLine("A fresh worker completed the order without taking stock twice
 
 // Replay the same recorded event and model a shopper who has already changed the basket.
 await cache.HashSetAsync(basket, "version", "new-version");
-await Execute(orders, "UPDATE shop_outbox SET sent_at=NULL WHERE order_id=$1", receipt.Id);
-await RunWorkers();
+await Execute(orders, "UPDATE shop_outbox SET sent_at=NULL WHERE order_id=$1 AND topic IN ($2,$3)",
+    receipt.Id, Broker.CheckoutTopic, Broker.PaidTopic);
+await RunWorkers(paid: true, replay: true);
 Check(await Quantity() == 3, "Replayed delivery took stock again.");
 Check((await cache.HashGetAsync(basket, "version")).ToString() == "new-version", "Replay removed a changed basket.");
 Console.WriteLine("Replayed delivery preserved inventory and the shopper's newer basket.");
 
+var rejected = await storage.Insert(owner, Guid.NewGuid(), "declined-request", "new-version", address, items,
+    decline: true, ct);
+await RunWorkers(paid: false, replay: false);
+Check((await storage.Find(owner, rejected.Id, ct))?.Status == "Cancelled", "The declined order was not cancelled.");
+Check(await Quantity() == 3, "The declined payment did not release its stock.");
+Check((await cache.HashGetAsync(basket, "version")).ToString() == "new-version", "Declining a payment cleared the basket.");
+Console.WriteLine("An independent payment decline cancelled the order and Catalog released its inventory.");
+
 async Task<int> Quantity() => (int)(await Read(catalog, "SELECT available_quantity FROM products WHERE id=$1", product))!;
 
-async Task RunWorkers()
+async Task RunWorkers(bool paid, bool replay)
 {
-    await using var inventory = new CatalogInventory(config);
-    var logger = new CompletionLog();
+    var orderLog = new CompletionLog<OrderWorkflow>(Broker.CheckoutTopic);
+    var catalogLog = new CompletionLog<CatalogStockWorker>(Broker.StockCompletionTopic);
+    var basketLog = new CompletionLog<BasketPaidWorker>(Broker.PaidTopic);
     using var relay = new OutboxRelay(orders, config, NullLogger<OutboxRelay>.Instance);
-    using var worker = new Fulfillment(orders, inventory, redis, config, logger);
-    await relay.StartAsync(ct);
+    using var workflow = new OrderWorkflow(orders, config, orderLog);
+    using var inventory = new CatalogStockWorker(reservations, config, catalogLog);
+    using var payment = new PaymentWorker(config, NullLogger<PaymentWorker>.Instance);
+    using var basketWorker = new BasketPaidWorker(redis, config, basketLog);
+    BackgroundService[] workers = [relay, workflow, inventory, payment, basketWorker];
     try
     {
-        await worker.StartAsync(ct);
-        await logger.Completed.Task.WaitAsync(ct);
+        foreach (var worker in workers) await worker.StartAsync(ct);
+        await orderLog.Completed.Task.WaitAsync(ct);
+        if (!replay) await catalogLog.Completed.Task.WaitAsync(ct);
+        if (paid) await basketLog.Completed.Task.WaitAsync(ct);
     }
     finally
     {
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await Task.WhenAll(worker.StopAsync(stop.Token), relay.StopAsync(stop.Token));
+        await Task.WhenAll(workers.Select(worker => worker.StopAsync(stop.Token)));
     }
 }
 
@@ -104,7 +123,7 @@ static void Check(bool success, string message)
 static string Required(string name) => Environment.GetEnvironmentVariable(name)
     ?? throw new InvalidOperationException($"Run npm run test:recovery to supply {name}.");
 
-sealed class CompletionLog : ILogger<Fulfillment>
+sealed class CompletionLog<T>(string topic) : ILogger<T>
 {
     public TaskCompletionSource Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Information;
@@ -112,7 +131,7 @@ sealed class CompletionLog : ILogger<Fulfillment>
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
-        if (logLevel == LogLevel.Information && formatter(state, exception).EndsWith(" is Paid.", StringComparison.Ordinal))
+        if (logLevel == LogLevel.Information && formatter(state, exception).StartsWith($"Handled {topic} for order ", StringComparison.Ordinal))
             Completed.TrySetResult();
     }
 }

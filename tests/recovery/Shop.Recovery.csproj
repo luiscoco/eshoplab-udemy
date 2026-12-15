@@ -8,5 +8,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <ProjectReference Include="../../src/Shop.Orders/Shop.Orders.csproj" />
+    <ProjectReference Include="../../src/Shop.Catalog/Shop.Catalog.csproj" />
+    <ProjectReference Include="../../src/Shop.Basket/Shop.Basket.csproj" />
+    <ProjectReference Include="../../src/Shop.Payment/Shop.Payment.csproj" />
   </ItemGroup>
 </Project>
