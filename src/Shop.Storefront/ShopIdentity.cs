@@ -82,7 +82,7 @@ internal static class ShopIdentity
           <link rel="stylesheet" href="/eshop.css">
         </head>
         <body class="shop-page">
-          <header><a class="shop-brand" href="/products">eShopLab</a><nav aria-label="Shop"><a href="/account">Account</a></nav></header>
+          <header><a class="shop-brand" href="/products">eShopLab</a><nav aria-label="Shop"><a href="/account">Account</a> <a href="/basket">Basket</a></nav></header>
           <main><article>{body}</article></main>
         </body>
         </html>

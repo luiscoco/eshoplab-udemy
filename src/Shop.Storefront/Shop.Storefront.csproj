@@ -10,6 +10,12 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.83.0" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="../../contracts/basket/v1/basket.proto" GrpcServices="Client" />
   </ItemGroup>
 </Project>

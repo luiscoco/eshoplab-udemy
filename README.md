@@ -1,8 +1,8 @@
-# Browse the Blazor catalog
+# Connect the account and versioned shopping bag
 
-Build the student storefront with original fixture photos, shareable filters, and product detail pages.
+Use the signed-in shopper’s access token when adding and replacing Redis basket items.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/11-stock-and-payment) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/13-account-and-bag)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/12-public-storefront) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/14-checkout-and-order-history)
 
 ## Run this checkpoint
 
@@ -15,6 +15,6 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-Open <http://localhost:5180/products>. The catalog has four products, and the Drinkware filter narrows the list to two.
+Sign in through Account, open the catalog, select Canyon Mug, and choose **Add to bag**. The basket shows the mug and its current catalog price. Change or remove the quantity from the basket.
 
-![Browse the Blazor catalog running locally](docs/screenshots/catalog.png)
+![Connect the account and versioned shopping bag running locally](docs/screenshots/basket.png)

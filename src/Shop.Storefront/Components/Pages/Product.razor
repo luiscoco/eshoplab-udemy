@@ -29,6 +29,11 @@ else
             else
             {
                 <p>In stock</p>
+                <form action="/basket/add" method="post">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="productId" value="@product.Id" />
+                    <button class="shop-action" type="submit">Add to bag</button>
+                </form>
             }
         </div>
     </div>

@@ -48,5 +48,6 @@ orders.WithReference(broker).WaitFor(broker);
 orders.WithReference(catalogDb).WithReference(redis);
 
 storefront.WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WaitFor(catalog);
+storefront.WithEnvironment("BasketUrl", basket.GetEndpoint("http")).WaitFor(basket);
 
 builder.Build().Run();
