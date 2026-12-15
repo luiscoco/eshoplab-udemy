@@ -18,4 +18,6 @@ npm run test:browser:local
 
 Trail shows two starter products. A batch reports missing IDs explicitly. The operator can create, edit, and retire a listing.
 
+![Verified checkpoint output](docs/screenshots/reference-26-01.png)
+
 Open the [full coding-agent prompt and verification guide](docs/lessons/26-01.md) to reproduce this implementation from the previous branch.
