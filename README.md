@@ -1,8 +1,8 @@
-# Add PostgreSQL, Redis, and RabbitMQ
+# Create the EF Core catalog schema
 
-Add the backing services and name four databases in the Aspire resource graph.
+Model the catalog with a unique SKU, minor-unit prices, and a committed PostgreSQL migration.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-04-run-with-aspire) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/04-catalog-schema)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/03-local-data-services) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/05-starter-catalog)
 
 ## Run this checkpoint
 
@@ -12,6 +12,6 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-The dashboard lists `postgres`, `basket-cache`, and `event-broker`. Open `storefront` to see the welcome page.
+Open the Catalog endpoint from Aspire and visit `/db-ready`. The service reports `catalogdb` after applying `InitialCatalog` in Development.
 
-![Add PostgreSQL, Redis, and RabbitMQ running locally](docs/screenshots/welcome.png)
+![Create the EF Core catalog schema running locally](docs/screenshots/welcome.png)
