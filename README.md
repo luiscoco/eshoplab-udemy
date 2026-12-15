@@ -1,18 +1,17 @@
-# Scaffold the .NET solution and Blazor storefront
+# Run the storefront through Aspire
 
-Add AppHost, ServiceDefaults, and the first browser page.
+Register the Blazor project in AppHost and expose its health endpoint.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-02-pin-the-sdk) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-04-run-with-aspire)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-03-scaffold-storefront) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/03-local-data-services)
 
 ## Run this checkpoint
 
 ```powershell
-dotnet build eShopLab.slnx
-dotnet run --project src/Shop.Storefront
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
 ## What to look for
 
-Open <http://localhost:5180>. The first Blazor page displays **Welcome to eShopLab**.
+Open the dashboard URL printed by Aspire and select the `storefront` endpoint. Open `/health` on that endpoint to check for HTTP 200.
 
-![Scaffold the .NET solution and Blazor storefront running locally](docs/screenshots/welcome.png)
+![Run the storefront through Aspire running locally](docs/screenshots/welcome.png)
