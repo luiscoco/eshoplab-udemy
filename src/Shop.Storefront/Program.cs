@@ -40,6 +40,7 @@ app.MapAccount();
 app.MapBasket();
 app.MapCheckout();
 app.MapCatalogOperator();
+app.MapOrderOperator();
 app.MapWebhookManagement();
 app.MapGet("/product-images/{id:guid}", (Guid id, ShopCatalogClient catalog, CancellationToken ct) => catalog.Image(id, ct));
 app.MapRazorComponents<App>()

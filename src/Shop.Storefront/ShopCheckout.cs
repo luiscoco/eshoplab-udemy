@@ -1,9 +1,7 @@
-using BasketClient = global::Shop.Basket.Contracts.Basket.BasketClient;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Microsoft.AspNetCore.Antiforgery;
-using Shop.Basket.Contracts;
 
 namespace Shop.Storefront;
 
@@ -11,11 +9,14 @@ internal static class ShopCheckout
 {
     public static void MapCheckout(this WebApplication app)
     {
-        app.MapGet("/checkout", async (HttpContext http, BasketClient client, IAntiforgery anti, CancellationToken ct) =>
+        app.MapGet("/checkout", async (HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
         {
-            var snapshot = await ShopBasket.Read(client, http, ct);
-            if (snapshot.Lines.Count == 0) return Results.Redirect("/basket");
-            return Form(http, anti, Guid.NewGuid(), snapshot.Version, new("", "", "", "", "ES"), false);
+            using var orders = await OrdersClient(http, clients);
+            using var response = await orders.PostAsync("/api/orders/draft", null, ct);
+            if (response.StatusCode == HttpStatusCode.Conflict) return Results.Redirect("/basket");
+            response.EnsureSuccessStatusCode();
+            var draft = (await response.Content.ReadFromJsonAsync<Review>(ct))!;
+            return Form(http, anti, Guid.NewGuid(), draft.BasketVersion, new("", "", "", "", "ES"), false, draft: draft);
         }).RequireAuthorization();
 
         app.MapPost("/checkout", async (HttpContext http, IAntiforgery anti, IHttpClientFactory clients, CancellationToken ct) =>
@@ -77,8 +78,6 @@ internal static class ShopCheckout
             }
             if (order.Status == "Submitted")
                 body.Append(ActionForm(http, anti, id, "cancel", "Cancel order"));
-            if (order.Status == "Paid" && app.Environment.IsDevelopment())
-                body.Append(ActionForm(http, anti, id, "simulate-shipment", "Simulate shipment"));
             var attempts = Math.Clamp(poll ?? 0, 0, 75);
             if ((order.Status is "Submitted" or "AwaitingValidation" or "StockConfirmed") && attempts < 75)
                 body.Append($"<script>setTimeout(() => location.replace('/orders/{id}?poll={attempts + 1}'), 1500)</script>");
@@ -89,8 +88,7 @@ internal static class ShopCheckout
         app.MapPost("/orders/{id:guid}/{action}", async (Guid id, string action, HttpContext http,
             IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
         {
-            if (action != "cancel" && (action != "simulate-shipment" || !app.Environment.IsDevelopment()))
-                return Results.NotFound();
+            if (action != "cancel") return Results.NotFound();
             await anti.ValidateRequestAsync(http);
             using var orders = await OrdersClient(http, clients);
             using var response = await orders.PostAsync($"/api/orders/{id}/{action}", null, ct);
@@ -105,13 +103,24 @@ internal static class ShopCheckout
     private static string ActionForm(HttpContext http, IAntiforgery anti, Guid id, string action, string label) =>
         $"<form method=\"post\" action=\"/orders/{id}/{action}\">{ShopBasket.HiddenToken(http, anti)}<button class=\"shop-action\">{label}</button></form>";
 
-    private static IResult Form(HttpContext http, IAntiforgery anti, Guid key, string version, Shipping address, bool decline, string? error = null)
+    private static IResult Form(HttpContext http, IAntiforgery anti, Guid key, string version, Shipping address,
+        bool decline, string? error = null, Review? draft = null)
     {
         var warning = error is null ? "" : $"<p role=\"alert\">{ShopBasket.Encode(error)}</p>";
         var token = ShopBasket.HiddenToken(http, anti);
+        var review = new StringBuilder();
+        if (draft is not null)
+        {
+            review.Append("<h2>Checkout review</h2><ul>");
+            foreach (var line in draft.Lines)
+                review.Append($"<li>{ShopBasket.Encode(line.Name)} × {line.Quantity} · {ShopBasket.Encode(ShopCatalogClient.Price(line.PriceMinor, line.Currency))}</li>");
+            var currency = draft.Lines.FirstOrDefault()?.Currency ?? "EUR";
+            review.Append($"</ul><p>Estimated total <strong>{ShopBasket.Encode(ShopCatalogClient.Price(draft.TotalMinor, currency))}</strong></p>");
+        }
         return ShopIdentity.Page("Checkout", $"""
             <h1>Checkout</h1>
             {warning}
+            {review}
             <form method="post" action="/checkout">
               {token}
               <input type="hidden" name="checkoutKey" value="{key}">
@@ -130,7 +139,7 @@ internal static class ShopCheckout
     private static string Field(string id, string label, string value, string autocomplete) =>
         $"<label for=\"{id}\">{label}</label><input name=\"{id}\" id=\"{id}\" value=\"{ShopBasket.Encode(value)}\" autocomplete=\"{autocomplete}\" maxlength=\"150\" required>";
 
-    private static async Task<HttpClient> OrdersClient(HttpContext http, IHttpClientFactory clients)
+    internal static async Task<HttpClient> OrdersClient(HttpContext http, IHttpClientFactory clients)
     {
         var client = clients.CreateClient("orders");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await ShopBasket.AccessToken(http));
@@ -139,6 +148,7 @@ internal static class ShopCheckout
 
     private sealed record Shipping(string Recipient, string Street, string City, string PostalCode, string CountryCode);
     private sealed record Accepted(Guid OrderId);
+    private sealed record Review(string BasketVersion, Line[] Lines, long TotalMinor);
     private sealed record Order(Guid Id, string Status, string? Reason, Line[] Lines, long TotalMinor, HistoryItem[]? History);
     private sealed record HistoryItem(string Status);
     private sealed record Line(string Name, int Quantity, int PriceMinor, string Currency);

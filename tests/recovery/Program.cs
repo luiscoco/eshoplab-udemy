@@ -75,6 +75,15 @@ Check(await Quantity() == 3, "The declined payment did not release its stock.");
 Check((await cache.HashGetAsync(basket, "version")).ToString() == "new-version", "Declining a payment cleared the basket.");
 Console.WriteLine("An independent payment decline cancelled the order and Catalog released its inventory.");
 
+var delayed = await storage.Insert(owner, Guid.NewGuid(), "delayed-request", "new-version", address, items,
+    decline: false, ct, graceSeconds: 2);
+Check(!await new OrderValidation(orders).Claim(delayed.Id, ct), "An order started validation before its deadline.");
+await Task.Delay(TimeSpan.FromSeconds(2.2), ct);
+await RunWorkers(paid: true, replay: false);
+Check((await storage.Find(owner, delayed.Id, ct))?.Status == "Paid", "A new worker did not resume the overdue order.");
+Check(await Quantity() == 1, "The recovered order did not make exactly one reservation.");
+Console.WriteLine("A restarted worker resumed an order after its persisted validation deadline.");
+
 async Task<int> Quantity() => (int)(await Read(catalog, "SELECT available_quantity FROM products WHERE id=$1", product))!;
 
 async Task RunWorkers(bool paid, bool replay)
@@ -83,11 +92,13 @@ async Task RunWorkers(bool paid, bool replay)
     var catalogLog = new CompletionLog<CatalogStockWorker>(Broker.StockCompletionTopic);
     var basketLog = new CompletionLog<BasketPaidWorker>(Broker.PaidTopic);
     using var relay = new OutboxRelay(orders, config, diagnostics.CreateLogger<OutboxRelay>());
-    using var workflow = new OrderWorkflow(orders, config, orderLog);
+    var validation = new OrderValidation(orders);
+    using var workflow = new OrderWorkflow(orders, validation, config, orderLog);
+    using var scheduler = new OrderValidationScheduler(validation, NullLogger<OrderValidationScheduler>.Instance);
     using var inventory = new CatalogStockWorker(reservations, config, catalogLog);
     using var payment = new PaymentWorker(config, NullLogger<PaymentWorker>.Instance);
     using var basketWorker = new BasketPaidWorker(redis, config, basketLog);
-    BackgroundService[] workers = [relay, workflow, inventory, payment, basketWorker];
+    BackgroundService[] workers = [relay, workflow, scheduler, inventory, payment, basketWorker];
     try
     {
         foreach (var worker in workers) await worker.StartAsync(ct);

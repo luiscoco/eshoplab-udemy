@@ -14,6 +14,9 @@ async function purchase(page, decline, cancelEarly = false) {
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await page.getByRole('heading', { name: 'Your basket' }).waitFor();
   await page.getByRole('link', { name: 'Checkout' }).click();
+  await page.getByRole('heading', { name: 'Checkout review' }).waitFor();
+  if (!decline && !cancelEarly)
+    await page.screenshot({path: path.join('artifacts', 'browser-checkout-review.png')});
   await page.getByLabel('Name', { exact: true }).fill('Demo Shopper');
   await page.getByLabel('Street address').fill('1 Demo Lane');
   await page.getByLabel('City', { exact: true }).fill('Madrid');
@@ -66,9 +69,20 @@ async function main() {
     for (const step of ['Submitted', 'AwaitingValidation', 'StockConfirmed', 'Paid']) {
       await page.getByRole('listitem').filter({ hasText: new RegExp(`^${step}$`) }).waitFor();
     }
-    await page.getByRole('button', { name: 'Simulate shipment' }).click();
-    await page.getByRole('heading', { name: 'Order Shipped' }).waitFor();
-    await page.screenshot({path: path.join('artifacts', 'browser-shipped.png')});
+    const operatorPassword = process.env.ESHOP_OPERATOR_PASSWORD;
+    if (operatorPassword) {
+      const operations = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await operations.goto(`${origin}/operator/orders`);
+      await operations.locator('#username').fill('operator');
+      await operations.locator('#password').fill(operatorPassword);
+      await operations.locator('#kc-login').click();
+      await operations.locator(`[data-order="${paid.split('/').at(-1)}"]`).getByRole('button', {name:'Ship order'}).click();
+      await operations.getByRole('heading', {name:'Orders ready to ship'}).waitFor();
+      await page.goto(origin + paid);
+      await page.getByRole('heading', { name: 'Order Shipped' }).waitFor();
+      await page.screenshot({path: path.join('artifacts', 'browser-shipped.png')});
+      await operations.close();
+    }
     const paidId = paid.split('/').at(-1);
     const deliveryDeadline = Date.now() + 30000;
     let deliveryRecorded = false;

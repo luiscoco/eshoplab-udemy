@@ -1,10 +1,8 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Grpc.Core;
 using Grpc.Net.Client;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Npgsql;
-using Shop.Basket.Contracts;
 using Shop.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,8 +10,11 @@ builder.AddServiceDefaults();
 builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(MessageWorker.Instrumentation));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("ordersdb")!));
 builder.Services.AddSingleton<CheckoutStorage>();
+builder.Services.AddSingleton<CheckoutQuoteService>();
+builder.Services.AddSingleton<OrderValidation>();
 builder.Services.AddHostedService<OutboxRelay>();
 builder.Services.AddHostedService<OrderWorkflow>();
+builder.Services.AddHostedService<OrderValidationScheduler>();
 builder.Services.AddSingleton(_ => GrpcChannel.ForAddress(builder.Configuration["BasketUrl"]!));
 builder.Services.AddHttpClient("catalog", client => client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 
@@ -24,7 +25,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     options.MapInboundClaims = false;
     options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
 });
-builder.Services.AddAuthorizationBuilder().AddPolicy("orders", policy => policy.RequireAuthenticatedUser()
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("order-operator", policy => policy.RequireAuthenticatedUser().RequireClaim("shop_role", "operator"))
+    .AddPolicy("orders", policy => policy.RequireAuthenticatedUser()
     .RequireAssertion(context => !string.IsNullOrWhiteSpace(context.User.FindFirst("sub")?.Value) &&
         context.User.FindAll("scope").Any(claim =>
             claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains("orders", StringComparer.Ordinal))));
@@ -40,17 +43,22 @@ orders.MapGet("", async (HttpContext http, CheckoutStorage store, CancellationTo
 orders.MapGet("/{id:guid}", async (Guid id, HttpContext http, CheckoutStorage store, CancellationToken ct) =>
     await store.Find(Subject(http), id, ct) is { } order ? Results.Ok(order) : Results.NotFound());
 orders.MapPost("/{id:guid}/cancel", async (Guid id, HttpContext http, CheckoutStorage store, CancellationToken ct) =>
-    TransitionReply(await store.ChangeByRequest(Subject(http), id, OrderStatus.Cancelled, ct)));
+    TransitionReply(await store.Cancel(Subject(http), id, ct)));
 
-// This exercise has no real shipping provider. Expose the simulator only in Development.
-if (app.Environment.IsDevelopment())
+var operations = app.MapGroup("/api/order-operations").RequireAuthorization("order-operator");
+operations.MapGet("", async (CheckoutStorage store, CancellationToken ct) =>
+    Results.Ok(await store.ListForShipping(ct)));
+operations.MapPost("/{id:guid}/ship", async (Guid id, CheckoutStorage store, CancellationToken ct) =>
+    TransitionReply(await store.Ship(id, ct)));
+
+orders.MapPost("/draft", async (HttpContext http, CheckoutQuoteService quotes, CancellationToken ct) =>
 {
-    orders.MapPost("/{id:guid}/simulate-shipment", async (Guid id, HttpContext http, CheckoutStorage store, CancellationToken ct) =>
-        TransitionReply(await store.ChangeByRequest(Subject(http), id, OrderStatus.Shipped, ct)));
-}
+    var quote = await quotes.Read(Bearer(http), null, ct);
+    return quote.Draft is not null ? Results.Ok(quote.Draft) : QuoteError(quote);
+});
 
-orders.MapPost("", async (CreateOrder request, HttpContext http, CheckoutStorage store, GrpcChannel basket,
-    IHttpClientFactory clients, CancellationToken ct) =>
+orders.MapPost("", async (CreateOrder request, HttpContext http, CheckoutStorage store, CheckoutQuoteService quotes,
+    CancellationToken ct) =>
 {
     var shipping = request.ShippingAddress?.Normalize();
     if (!Guid.TryParse(http.Request.Headers["Idempotency-Key"], out var key) || key == Guid.Empty ||
@@ -64,46 +72,23 @@ orders.MapPost("", async (CreateOrder request, HttpContext http, CheckoutStorage
     if (await store.FindRequest(owner, key, ct) is { } previous)
         return Reply(previous, hash);
 
-    BasketSnapshot snapshot;
-    try
-    {
-        var headers = new Metadata { { "authorization", http.Request.Headers.Authorization.ToString() } };
-        snapshot = await new Basket.BasketClient(basket).GetBasketAsync(new GetBasketRequest(), headers, cancellationToken: ct);
-    }
-    catch (RpcException error) when (error.StatusCode is StatusCode.Unauthenticated or StatusCode.PermissionDenied)
-    {
-        return Results.Forbid();
-    }
-    if (snapshot.Version != request.BasketVersion || snapshot.Lines.Count == 0)
+    var quote = await quotes.Read(Bearer(http), request.BasketVersion, ct);
+    if (quote.Draft is not { } draft)
     {
         if (await store.FindRequest(owner, key, ct) is { } completed)
             return Reply(completed, hash);
-        return Results.Conflict(new { message = "Reload your basket before trying checkout again." });
+        return QuoteError(quote);
     }
 
-    using var catalog = clients.CreateClient("catalog");
-    using var response = await catalog.PostAsJsonAsync("/api/v1/products/batch",
-        new { ids = snapshot.Lines.Select(line => Guid.Parse(line.ProductId)).Distinct().ToArray() }, ct);
-    if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
-        return Results.Conflict(new { message = "The basket cannot be quoted." });
-    response.EnsureSuccessStatusCode();
-    var batch = await response.Content.ReadFromJsonAsync<QuoteBatch>(ct);
-    if (batch is null || batch.MissingIds.Length != 0)
-        return Results.Conflict(new { message = "A basket product is no longer available." });
-    var products = batch.Items.ToDictionary(item => item.Id);
-    var quote = new List<OrderLine>();
-    foreach (var line in snapshot.Lines)
-    {
-        if (!products.TryGetValue(Guid.Parse(line.ProductId), out var product) || line.Quantity <= 0
-            || quote.Any(item => item.Currency != product.Currency))
-            return Results.Conflict(new { message = "The basket cannot be quoted." });
-        quote.Add(new OrderLine(product.Id, product.Name, line.Quantity, product.PriceMinor, product.Currency));
-    }
-    return Reply(await store.Insert(owner, key, hash, snapshot.Version, shipping, quote, request.Decline, ct), hash);
+    var grace = app.Configuration.GetValue<int>("OrderWorkflow:GraceSeconds");
+    return Reply(await store.Insert(owner, key, hash, draft.BasketVersion, shipping, draft.Lines, request.Decline, ct, grace), hash);
 });
 app.Run();
 
 static string Subject(HttpContext http) => http.User.FindFirst("sub")!.Value;
+static string Bearer(HttpContext http) => http.Request.Headers.Authorization.ToString();
+static IResult QuoteError(QuoteOutcome result) => result.Forbidden
+    ? Results.Forbid() : Results.Conflict(new { message = result.Message });
 static IResult TransitionReply(TransitionResult result) => result switch
 {
     TransitionResult.Changed => Results.NoContent(),
@@ -114,6 +99,4 @@ static IResult Reply(CheckoutReceipt saved, string requestHash) => saved.Request
     ? Results.Accepted($"/api/orders/{saved.Id}", new { orderId = saved.Id, status = "Submitted" })
     : Results.Conflict(new { message = "This checkout key already belongs to a different request." });
 
-sealed record QuoteProduct(Guid Id, string Name, int PriceMinor, string Currency);
-sealed record QuoteBatch(QuoteProduct[] Items, Guid[] MissingIds);
 sealed record CreateOrder(string BasketVersion, ShippingAddress? ShippingAddress, bool Decline = false);

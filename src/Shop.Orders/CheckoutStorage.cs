@@ -20,6 +20,9 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
                 sent_at timestamptz, trace_parent text, created_at timestamptz NOT NULL DEFAULT now()
             );
             ALTER TABLE shop_outbox ADD COLUMN IF NOT EXISTS payload jsonb;
+            ALTER TABLE shop_orders ADD COLUMN IF NOT EXISTS validate_after timestamptz NOT NULL DEFAULT now();
+            CREATE INDEX IF NOT EXISTS ix_shop_orders_due
+                ON shop_orders(validate_after,id) WHERE status='Submitted';
             CREATE TABLE IF NOT EXISTS shop_order_transitions (
                 sequence bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                 order_id uuid NOT NULL REFERENCES shop_orders(id), status text NOT NULL,
@@ -50,17 +53,17 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
     }
 
     public async Task<CheckoutReceipt> Insert(string owner, Guid key, string hash, string version,
-        ShippingAddress shipping, List<OrderLine> quote, bool decline, CancellationToken ct)
+        ShippingAddress shipping, List<OrderLine> quote, bool decline, CancellationToken ct, int graceSeconds = 0)
     {
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var tx = await connection.BeginTransactionAsync(ct);
         var id = Guid.NewGuid();
         await using var order = Command(connection, tx, """
-            INSERT INTO shop_orders(id,owner,checkout_key,request_hash,basket_version,shipping,lines,decline,status)
-            VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,'Submitted')
+            INSERT INTO shop_orders(id,owner,checkout_key,request_hash,basket_version,shipping,lines,decline,status,validate_after)
+            VALUES($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb,$8,'Submitted',now()+make_interval(secs => $9))
             ON CONFLICT(owner,checkout_key) DO NOTHING RETURNING id
             """, id, owner, key, hash, version, JsonSerializer.Serialize(shipping, Json),
-            JsonSerializer.Serialize(quote, Json), decline);
+            JsonSerializer.Serialize(quote, Json), decline, Math.Clamp(graceSeconds, 0, 45));
         if (await order.ExecuteScalarAsync(ct) is null)
             return await FindRequest(connection, tx, owner, key, ct)
                 ?? throw new InvalidOperationException("The concurrent checkout request could not be loaded.");
@@ -97,12 +100,18 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
         return order with { History = result };
     }
 
-    public async Task<TransitionResult> ChangeByRequest(string owner, Guid id, OrderStatus next, CancellationToken ct)
+    public Task<TransitionResult> Cancel(string owner, Guid id, CancellationToken ct) =>
+        ChangeByRequest(owner, id, OrderStatus.Cancelled, ct);
+
+    public Task<TransitionResult> Ship(Guid id, CancellationToken ct) =>
+        ChangeByRequest(null, id, OrderStatus.Shipped, ct);
+
+    private async Task<TransitionResult> ChangeByRequest(string? owner, Guid id, OrderStatus next, CancellationToken ct)
     {
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var tx = await connection.BeginTransactionAsync(ct);
         await using var read = Command(connection, tx,
-            "SELECT status FROM shop_orders WHERE id=$1 AND owner=$2 FOR UPDATE", id, owner);
+            "SELECT status FROM shop_orders WHERE id=$1 AND ($2='' OR owner=$2) FOR UPDATE", id, owner ?? "");
         if (await read.ExecuteScalarAsync(ct) is not string status) return TransitionResult.NotFound;
         var current = Enum.Parse<OrderStatus>(status);
         if (current == next) return TransitionResult.Changed;
@@ -141,6 +150,17 @@ internal sealed class CheckoutStorage(NpgsqlDataSource data)
         await using var command = Command(connection, null,
             "SELECT id,status,reason,lines::text FROM shop_orders WHERE owner=$1 ORDER BY created_at DESC LIMIT 50", owner);
         await using var rows = await command.ExecuteReaderAsync(ct);
+        var result = new List<OrderView>();
+        while (await rows.ReadAsync(ct)) result.Add(View(rows));
+        return result;
+    }
+
+    public async Task<List<OrderView>> ListForShipping(CancellationToken ct)
+    {
+        await using var connection = await data.OpenConnectionAsync(ct);
+        await using var query = Command(connection, null,
+            "SELECT id,status,reason,lines::text FROM shop_orders WHERE status='Paid' ORDER BY created_at,id LIMIT 50");
+        await using var rows = await query.ExecuteReaderAsync(ct);
         var result = new List<OrderView>();
         while (await rows.ReadAsync(ct)) result.Add(View(rows));
         return result;
