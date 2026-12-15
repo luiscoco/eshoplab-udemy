@@ -3,6 +3,7 @@
   "enabled": true,
   "sslRequired": "none",
   "registrationAllowed": false,
+  "roles": { "realm": [{ "name": "operator" }] },
   "clients": [
     {
       "clientId": "storefront",
@@ -32,6 +33,18 @@
             "included.custom.audience": "shop-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "Shop operator role",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "shop_role",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
           }
         },
         {
@@ -108,6 +121,16 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "operator",
+      "enabled": true,
+      "firstName": "Demo",
+      "lastName": "Operator",
+      "email": "operator@example.test",
+      "emailVerified": true,
+      "realmRoles": ["operator"],
+      "credentials": [{ "type": "password", "value": "${ESHOP_OPERATOR_PASSWORD}", "temporary": false }]
     }
   ]
 }

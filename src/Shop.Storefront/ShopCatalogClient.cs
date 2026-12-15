@@ -5,8 +5,8 @@ namespace Shop.Storefront;
 
 internal sealed class ShopCatalogClient(HttpClient api)
 {
-    public Task<CatalogResult?> List(string? category, int page, CancellationToken ct = default) =>
-        api.GetFromJsonAsync<CatalogResult>($"/api/v1/products?page={page}&pageSize=8&category={Uri.EscapeDataString(category ?? "")}", ct);
+    public Task<CatalogResult?> List(string? category, int page, string? brand = null, CancellationToken ct = default) =>
+        api.GetFromJsonAsync<CatalogResult>($"/api/v1/products?page={page}&pageSize=8&category={Uri.EscapeDataString(category ?? "")}&brand={Uri.EscapeDataString(brand ?? "")}", ct);
 
     public async Task<ShopProduct?> Find(Guid id, CancellationToken ct = default)
     {
@@ -28,6 +28,8 @@ internal sealed class ShopCatalogClient(HttpClient api)
         $"{(price / 100m).ToString("F2", CultureInfo.InvariantCulture)} {currency}";
 }
 
-internal sealed record CatalogResult(int Page, int PageSize, int Total, string[] Categories, ShopProduct[] Items);
+internal sealed record CatalogResult(int Page, int PageSize, int Total, string[] Categories, ShopProduct[] Items,
+    CatalogFacet[] Types, CatalogFacet[] Brands);
+internal sealed record CatalogFacet(string Name, int Count);
 internal sealed record ShopProduct(Guid Id, string Sku, string Name, string Category, string Description,
-    int PriceMinor, string Currency, int AvailableQuantity, string? ImageUrl, string? AltText);
+    int PriceMinor, string Currency, int AvailableQuantity, string? ImageUrl, string? AltText, string? Brand = null);

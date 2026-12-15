@@ -46,7 +46,8 @@ internal static class ShopIdentity
                 options.NonceCookie.SameSite = SameSiteMode.Lax;
             }
         });
-        builder.Services.AddAuthorization();
+        builder.Services.AddAuthorizationBuilder().AddPolicy("operator",
+            policy => policy.RequireAuthenticatedUser().RequireClaim("shop_role", "operator"));
     }
 
     public static void MapAccount(this WebApplication app)
@@ -55,10 +56,13 @@ internal static class ShopIdentity
         {
             var shopper = HtmlEncoder.Default.Encode(http.User.Identity?.Name ?? "Shopper");
             var token = antiforgery.GetAndStoreTokens(http);
+            const string catalogLink = "<p><a href=\"/operator/catalog\">Manage catalog</a></p>";
+            var management = http.User.HasClaim("shop_role", "operator") ? catalogLink : "";
             return Page("Your account", $"""
                 <p class="state">Authenticated shopper</p>
                 <h1>{shopper}</h1>
                 <p>Keycloak signed you in to the storefront.</p>
+                {management}
                 <form method="post" action="/account/sign-out">
                   <input type="hidden" name="{HtmlEncoder.Default.Encode(token.FormFieldName)}" value="{HtmlEncoder.Default.Encode(token.RequestToken!)}">
                   <button class="action" type="submit">Sign out</button>

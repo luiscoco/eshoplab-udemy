@@ -9,7 +9,7 @@ const storeOrigin = 'http://localhost:5180';
 const identityDiscovery = 'http://localhost:5184/realms/shop/.well-known/openid-configuration';
 
 async function waitFor(uri, app) {
-  const deadline = Date.now() + 240_000;
+  const deadline = Date.now() + Number(process.env.ESHOP_STARTUP_TIMEOUT_MS || 240_000);
   while (Date.now() < deadline) {
     if (app.exitCode !== null || app.signalCode !== null) throw new Error('Aspire exited before the shop became ready.');
     try {
@@ -55,19 +55,23 @@ async function main() {
   await fs.mkdir(output, { recursive: true });
   const log = await fs.open(path.join(output, 'aspire-browser.log'), 'w');
   const password = randomUUID();
+  const operatorPassword = randomUUID();
   const env = {
     ...process.env,
     Parameters__callbackKey: randomUUID(),
     Parameters__storefrontSecret: randomUUID(),
     Parameters__shopperPassword: password,
+    Parameters__operatorPassword: operatorPassword,
     CatalogSeed__Enabled: 'true',
     OrderWorkflow__GraceSeconds: '12',
     ESHOP_STOREFRONT_URL: storeOrigin,
     ESHOP_SHOPPER_PASSWORD: password,
+    ESHOP_OPERATOR_PASSWORD: operatorPassword,
     ESHOP_TEST_CANCELLATION: '1',
   };
-  const app = spawn(process.env.ESHOP_ASPIRE_CLI || 'aspire',
-    ['run', '--non-interactive', '--apphost', 'src/Shop.AppHost/Shop.AppHost.csproj'], {
+  const cli = process.env.ESHOP_ASPIRE_CLI || 'aspire';
+  const appHost = 'src/Shop.AppHost/Shop.AppHost.csproj';
+  const app = spawn(cli, ['run', '--non-interactive', '--apphost', appHost], {
       cwd: root, env, stdio: ['ignore', log.fd, log.fd], detached: process.platform !== 'win32', windowsHide: true,
     });
   const started = new Promise((resolve, reject) => {
@@ -79,6 +83,14 @@ async function main() {
     await waitFor(`${storeOrigin}/health`, app);
     await waitFor(identityDiscovery, app);
     await runBrowser(env);
+  } catch (error) {
+    if (app.exitCode === null && app.signalCode === null) {
+      for (const command of [['describe'], ['logs', 'catalog'], ['logs', 'storefront'], ['logs', 'identity']]) {
+        spawnSync(cli, [...command, '--apphost', appHost, '--non-interactive'],
+          { cwd: root, env, stdio: ['ignore', log.fd, log.fd], timeout: 20_000, windowsHide: true });
+      }
+    }
+    throw error;
   } finally {
     await stop(app);
     await log.close();

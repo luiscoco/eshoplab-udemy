@@ -4,6 +4,7 @@ using Shop.Catalog.Seed;
 using Shop.Catalog.Inventory;
 using Npgsql;
 using Shop.Messaging;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 if (args.Contains("--validate-fixtures", StringComparer.Ordinal))
 {
@@ -22,6 +23,16 @@ if (args.Contains("--validate-fixtures", StringComparer.Ordinal))
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
+builder.Services.AddOpenApi("v1");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.Authority = builder.Configuration["Identity:Authority"];
+    options.Audience = "shop-api";
+    options.MapInboundClaims = false;
+    options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+});
+builder.Services.AddAuthorizationBuilder().AddPolicy("catalog-operator",
+    policy => policy.RequireAuthenticatedUser().RequireClaim("shop_role", "operator"));
 builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(MessageWorker.Instrumentation));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("catalogdb")!));
 builder.Services.AddSingleton<CatalogReservations>();
@@ -30,6 +41,9 @@ if (managesInventory) builder.Services.AddHostedService<CatalogStockWorker>();
 builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("catalogdb")));
 var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapOpenApi();
 if (app.Environment.IsDevelopment())
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -49,6 +63,7 @@ app.MapGet("/db-ready", async (CatalogDbContext db) =>
         : Results.Ok(new { database = db.Database.GetDbConnection().Database });
 });
 app.MapCatalog();
+app.MapCatalogManagement();
 app.MapFixtureSearch();
 app.MapDefaultEndpoints();
 app.Run();

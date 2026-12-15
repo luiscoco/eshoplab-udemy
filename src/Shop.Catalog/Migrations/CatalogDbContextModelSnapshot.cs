@@ -16,7 +16,7 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261214195618_InitialCatalog";
+    public override string LastMigrationId => "20261215143618_CatalogFacets";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -37,6 +37,14 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("AvailableQuantity")
                     .HasColumnType("integer")
                     .HasColumnName("available_quantity");
+
+                b.Property<string>("Brand")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasDefaultValue("Other")
+                    .HasColumnName("brand");
 
                 b.Property<string>("Category")
                     .IsRequired()
@@ -67,6 +75,12 @@ partial class CatalogDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("ImageSha256")
                     .HasColumnType("text")
                     .HasColumnName("image_sha256");
+
+                b.Property<bool>("IsActive")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(true)
+                    .HasColumnName("is_active");
 
                 b.Property<string>("Name")
                     .IsRequired()

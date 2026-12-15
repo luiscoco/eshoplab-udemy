@@ -12,6 +12,8 @@ builder.Services.AddSingleton(_ => GrpcChannel.ForAddress(builder.Configuration[
 builder.Services.AddSingleton(sp => new Shop.Basket.Contracts.Basket.BasketClient(sp.GetRequiredService<GrpcChannel>()));
 builder.Services.AddHttpClient<ShopCatalogClient>(client =>
     client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
+builder.Services.AddHttpClient("catalog-operator", client =>
+    client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -37,6 +39,7 @@ app.MapStaticAssets();
 app.MapAccount();
 app.MapBasket();
 app.MapCheckout();
+app.MapCatalogOperator();
 app.MapWebhookManagement();
 app.MapGet("/product-images/{id:guid}", (Guid id, ShopCatalogClient catalog, CancellationToken ct) => catalog.Image(id, ct));
 app.MapRazorComponents<App>()

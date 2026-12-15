@@ -21,6 +21,8 @@ catalog.WithEnvironment("CatalogSeed__Enabled",
 
 var storefrontSecret = builder.AddParameter("storefrontSecret", secret: true);
 var shopperPassword = builder.AddParameter("shopperPassword", secret: true);
+var operatorPassword = builder.AddParameter("operatorPassword",
+    new Aspire.Hosting.ApplicationModel.GenerateParameterDefault { MinLength = 30 }, secret: true, persist: false);
 const string authority = "http://localhost:5184/realms/shop";
 #pragma warning disable ASPIRECERTIFICATES001
 var identity = builder.AddKeycloak("identity", 5184).WithImageTag("26.8.2").WithRealmImport("./Realms")
@@ -29,10 +31,12 @@ var identity = builder.AddKeycloak("identity", 5184).WithImageTag("26.8.2").With
     .WithEnvironment("KC_HOSTNAME", "http://localhost:5184")
     .WithEnvironment("KC_HEALTH_ENABLED", "true")
     .WithEnvironment("ESHOP_STOREFRONT_SECRET", storefrontSecret)
+    .WithEnvironment("ESHOP_OPERATOR_PASSWORD", operatorPassword)
     .WithEnvironment("ESHOP_SHOPPER_PASSWORD", shopperPassword);
 #pragma warning restore ASPIRECERTIFICATES001
 storefront.WithEnvironment("Identity__Authority", authority)
     .WithEnvironment("Identity__ClientSecret", storefrontSecret).WaitForStart(identity);
+catalog.WithEnvironment("Identity__Authority", authority);
 
 var basket = builder.AddDotnetProject("basket", "../Shop.Basket/Shop.Basket.csproj")
     .WithEndpoint("http", endpoint => endpoint.IsProxied = false)

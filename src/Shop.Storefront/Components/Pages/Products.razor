@@ -16,10 +16,17 @@
 else
 {
     <nav class="shop-filters" aria-label="Product categories">
-        <a aria-current="@(Category is null ? "page" : null)" href="/products">All products</a>
-        @foreach (var category in listing.Categories)
+        <a aria-current="@(Category is null ? "page" : null)" href="@PageLink(null, 1, Brand)">All products</a>
+        @foreach (var category in listing.Types)
         {
-            <a aria-current="@(Category == category ? "page" : null)" href="@PageLink(category, 1)">@category</a>
+            <a aria-current="@(Category == category.Name ? "page" : null)" href="@PageLink(category.Name, 1, Brand)">@category.Name (@category.Count)</a>
+        }
+    </nav>
+    <nav class="shop-filters" aria-label="Product brands">
+        <a aria-current="@(Brand is null ? "page" : null)" href="@PageLink(Category, 1, null)">All brands</a>
+        @foreach (var brand in listing.Brands)
+        {
+            <a aria-current="@(Brand == brand.Name ? "page" : null)" href="@PageLink(Category, 1, brand.Name)">@brand.Name (@brand.Count)</a>
         }
     </nav>
     <p class="shop-count">@listing.Total @(listing.Total == 1 ? "product" : "products")</p>
@@ -45,23 +52,24 @@ else
     @if (listing.Page > 1 || listing.Page * listing.PageSize < listing.Total)
     {
         <nav class="shop-filters" aria-label="Catalog pages">
-            @if (listing.Page > 1) { <a href="@PageLink(Category, listing.Page - 1)">Previous page</a> }
-            @if (listing.Page * listing.PageSize < listing.Total) { <a href="@PageLink(Category, listing.Page + 1)">Next page</a> }
+            @if (listing.Page > 1) { <a href="@PageLink(Category, listing.Page - 1, Brand)">Previous page</a> }
+            @if (listing.Page * listing.PageSize < listing.Total) { <a href="@PageLink(Category, listing.Page + 1, Brand)">Next page</a> }
         </nav>
     }
 }
 
 @code {
     [SupplyParameterFromQuery] public string? Category { get; set; }
+    [SupplyParameterFromQuery] public string? Brand { get; set; }
     [SupplyParameterFromQuery] public int? Page { get; set; }
     private CatalogResult? listing;
 
     protected override async Task OnParametersSetAsync()
     {
-        try { listing = await Catalog.List(Category, Math.Max(1, Page ?? 1)); }
+        try { listing = await Catalog.List(Category, Math.Max(1, Page ?? 1), Brand); }
         catch (HttpRequestException) { listing = null; }
     }
 
-    private static string PageLink(string? category, int page) =>
-        $"/products?category={Uri.EscapeDataString(category ?? "")}&page={page}";
+    private static string PageLink(string? category, int page, string? brand) =>
+        $"/products?category={Uri.EscapeDataString(category ?? "")}&page={page}&brand={Uri.EscapeDataString(brand ?? "")}";
 }

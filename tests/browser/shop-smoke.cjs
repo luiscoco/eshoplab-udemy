@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
 
 const origin = process.env.ESHOP_STOREFRONT_URL || 'http://localhost:5180';
@@ -38,6 +39,20 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(`${origin}/products`);
     await page.getByText('4 products', { exact: true }).waitFor();
+    await page.goto(`${origin}/products?brand=Trail`);
+    await page.getByText('2 products', { exact: true }).waitFor();
+    await page.getByRole('link', { name: /Trail Flask/ }).waitFor();
+    assert.equal(await page.getByRole('link', { name: /Canyon Mug/ }).count(), 0);
+    await page.screenshot({path: path.join('artifacts', 'browser-catalog-facets.png')});
+    const catalogUrl = 'http://localhost:5181/api/v1/products';
+    const [existing, missing] = ['6f83c410-5c95-47fb-8dcb-26d584ff0101', randomUUID()];
+    const batch = await page.request.post(catalogUrl + '/batch', {data: {ids: [existing, missing, existing]}});
+    assert.ok(batch.ok(), 'Catalog batch lookup failed.');
+    const found = await batch.json();
+    assert.deepEqual(found.items.map(item => item.id), [existing]);
+    assert.deepEqual(found.missingIds, [missing]);
+    const unauthorized = await page.request.post(catalogUrl, {data: {}});
+    assert.equal(unauthorized.status(), 401);
     await page.goto(`${origin}/account`);
     await page.locator('#username').fill('student');
     await page.locator('#password').fill(password);
@@ -84,6 +99,31 @@ async function main() {
     console.log('Catalog, sign-in, payment outcomes, shipment, and order timeline passed.');
     console.log('Webhook registration, signed delivery, attempt history, and removal passed.');
     if (shopperCancelled) console.log('Shopper cancellation during the grace period passed.');
+    if (process.env.ESHOP_OPERATOR_PASSWORD) {
+      const operator = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await operator.goto(`${origin}/account`);
+      await operator.locator('#username').fill('operator');
+      await operator.locator('#password').fill(process.env.ESHOP_OPERATOR_PASSWORD);
+      await operator.locator('#kc-login').click();
+      await operator.getByRole('link', { name: 'Manage catalog' }).click();
+      const sku = 'DEMO-' + randomUUID().slice(0, 8);
+      const name = 'Catalog operator fixture ' + sku;
+      await operator.getByLabel('SKU').fill(sku);
+      await operator.getByLabel('Product name').fill(name);
+      await operator.getByLabel('Product type').fill('Carry');
+      await operator.getByLabel('Brand').fill('Trail');
+      await operator.getByLabel('Price in euro cents').fill('1200');
+      await operator.getByRole('button', { name: 'Save product' }).click();
+      await operator.getByRole('link', { name, exact: true }).click();
+      await operator.getByLabel('Product name').fill(name + ' updated');
+      await operator.getByRole('button', { name: 'Save product' }).click();
+      await operator.getByRole('link', { name: name + ' updated', exact: true }).click();
+      await operator.getByRole('button', { name: 'Retire product' }).click();
+      await operator.getByRole('heading', { name: 'Manage catalog' }).waitFor();
+      assert.equal(await operator.getByRole('link', { name: name + ' updated', exact: true }).count(), 0);
+      await operator.close();
+    }
+    console.log('Catalog facets, batch lookup, and operator authorization passed.');
   } finally {
     await browser.close();
   }

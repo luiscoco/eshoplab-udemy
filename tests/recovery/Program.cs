@@ -10,13 +10,14 @@ using Shop.Payment;
 using StackExchange.Redis;
 
 using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(75));
+using var diagnostics = LoggerFactory.Create(builder => builder.AddSimpleConsole());
 var ct = limit.Token;
 var postgres = Required("ESHOP_RECOVERY_POSTGRES");
 await using var orders = NpgsqlDataSource.Create(postgres);
 await Execute(orders, "CREATE SCHEMA inventory");
 var catalogConnection = new NpgsqlConnectionStringBuilder(postgres) { SearchPath = "inventory" }.ConnectionString;
 await using var catalog = NpgsqlDataSource.Create(catalogConnection);
-await Execute(catalog, "CREATE TABLE products (id uuid PRIMARY KEY, available_quantity integer NOT NULL)");
+await Execute(catalog, "CREATE TABLE products (id uuid PRIMARY KEY, available_quantity integer NOT NULL, is_active boolean NOT NULL DEFAULT true)");
 var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
 {
     ["ConnectionStrings:catalogdb"] = catalogConnection,
@@ -32,7 +33,7 @@ var product = Guid.NewGuid();
 var key = Guid.NewGuid();
 var basket = (RedisKey)$"basket:{owner}";
 const string version = "checkout-version";
-await Execute(catalog, "INSERT INTO products VALUES($1, 5)", product);
+await Execute(catalog, "INSERT INTO products(id,available_quantity) VALUES($1, 5)", product);
 await cache.HashSetAsync(basket, "version", version);
 var items = new List<OrderLine> { new(product, "Recovery fixture", 2, 1500, "EUR") };
 var address = new ShippingAddress("Demo Shopper", "1 Demo Lane", "Madrid", "28001", "ES");
@@ -81,7 +82,7 @@ async Task RunWorkers(bool paid, bool replay)
     var orderLog = new CompletionLog<OrderWorkflow>(Broker.CheckoutTopic);
     var catalogLog = new CompletionLog<CatalogStockWorker>(Broker.StockCompletionTopic);
     var basketLog = new CompletionLog<BasketPaidWorker>(Broker.PaidTopic);
-    using var relay = new OutboxRelay(orders, config, NullLogger<OutboxRelay>.Instance);
+    using var relay = new OutboxRelay(orders, config, diagnostics.CreateLogger<OutboxRelay>());
     using var workflow = new OrderWorkflow(orders, config, orderLog);
     using var inventory = new CatalogStockWorker(reservations, config, catalogLog);
     using var payment = new PaymentWorker(config, NullLogger<PaymentWorker>.Instance);
@@ -126,11 +127,12 @@ static string Required(string name) => Environment.GetEnvironmentVariable(name)
 sealed class CompletionLog<T>(string topic) : ILogger<T>
 {
     public TaskCompletionSource Completed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public bool IsEnabled(LogLevel logLevel) => logLevel == LogLevel.Information;
+    public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
+        if (logLevel >= LogLevel.Warning) Console.Error.WriteLine(formatter(state, exception));
         if (logLevel == LogLevel.Information && formatter(state, exception).StartsWith($"Handled {topic} for order ", StringComparison.Ordinal))
             Completed.TrySetResult();
     }

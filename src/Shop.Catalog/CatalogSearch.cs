@@ -20,7 +20,7 @@ internal static class CatalogSearch
             if (provider != "Fixture") return Results.Json(new { message = "Use the regular catalog while search is unavailable." }, statusCode: 503);
             if (string.IsNullOrWhiteSpace(q) || q.Length > 120) return Results.BadRequest(new { message = "Enter 1 to 120 characters." });
             var query = Features(q);
-            var products = await db.Products.AsNoTracking().ToListAsync(ct);
+            var products = await db.Products.AsNoTracking().Where(item => item.IsActive).ToListAsync(ct);
             var ranked = products.Select(product => new { product.Id, product.Name, score = Score(query, Features(product.Name + " " + product.Description)) })
                 .Where(product => product.score > 0).OrderByDescending(product => product.score).ThenBy(product => product.Name)
                 .ThenBy(product => product.Id).Take(12).ToArray();

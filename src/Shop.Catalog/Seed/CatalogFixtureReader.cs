@@ -38,5 +38,5 @@ internal static class CatalogFixtureReader
 
 internal sealed record FixtureBundle(List<FixtureProduct> Products);
 internal sealed record FixtureProduct(Guid Id, string Sku, string Name, int PriceMinor,
-    int AvailableQuantity, FixtureImage Image, string Category, string Description, string Currency);
+    int AvailableQuantity, FixtureImage Image, string Category, string Description, string Currency, string Brand);
 internal sealed record FixtureImage(string FileName, string Sha256, string AltText);

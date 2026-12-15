@@ -82,15 +82,20 @@ orders.MapPost("", async (CreateOrder request, HttpContext http, CheckoutStorage
     }
 
     using var catalog = clients.CreateClient("catalog");
+    using var response = await catalog.PostAsJsonAsync("/api/v1/products/batch",
+        new { ids = snapshot.Lines.Select(line => Guid.Parse(line.ProductId)).Distinct().ToArray() }, ct);
+    if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+        return Results.Conflict(new { message = "The basket cannot be quoted." });
+    response.EnsureSuccessStatusCode();
+    var batch = await response.Content.ReadFromJsonAsync<QuoteBatch>(ct);
+    if (batch is null || batch.MissingIds.Length != 0)
+        return Results.Conflict(new { message = "A basket product is no longer available." });
+    var products = batch.Items.ToDictionary(item => item.Id);
     var quote = new List<OrderLine>();
     foreach (var line in snapshot.Lines)
     {
-        using var response = await catalog.GetAsync($"/api/v1/products/{line.ProductId}", ct);
-        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-            return Results.Conflict(new { message = "A basket product is no longer available." });
-        response.EnsureSuccessStatusCode();
-        var product = await response.Content.ReadFromJsonAsync<QuoteProduct>(ct);
-        if (product is null || line.Quantity <= 0 || quote.Any(item => item.Currency != product.Currency))
+        if (!products.TryGetValue(Guid.Parse(line.ProductId), out var product) || line.Quantity <= 0
+            || quote.Any(item => item.Currency != product.Currency))
             return Results.Conflict(new { message = "The basket cannot be quoted." });
         quote.Add(new OrderLine(product.Id, product.Name, line.Quantity, product.PriceMinor, product.Currency));
     }
@@ -110,4 +115,5 @@ static IResult Reply(CheckoutReceipt saved, string requestHash) => saved.Request
     : Results.Conflict(new { message = "This checkout key already belongs to a different request." });
 
 sealed record QuoteProduct(Guid Id, string Name, int PriceMinor, string Currency);
+sealed record QuoteBatch(QuoteProduct[] Items, Guid[] MissingIds);
 sealed record CreateOrder(string BasketVersion, ShippingAddress? ShippingAddress, bool Decline = false);

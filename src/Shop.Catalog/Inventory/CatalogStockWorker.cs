@@ -52,7 +52,7 @@ internal sealed class CatalogReservations(NpgsqlDataSource data)
                 break;
             }
             await using var hold = Command(connection, tx,
-                "UPDATE products SET available_quantity=available_quantity-$2 WHERE id=$1 AND available_quantity >= $2",
+                "UPDATE products SET available_quantity=available_quantity-$2 WHERE id=$1 AND available_quantity >= $2 AND is_active",
                 line.ProductId, line.Quantity);
             if (await hold.ExecuteNonQueryAsync(ct) == 1) continue;
             available = false;

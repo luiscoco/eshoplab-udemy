@@ -25,7 +25,7 @@ internal static class CatalogSeeder
                 throw new InvalidDataException($"The existing catalog conflicts with SKU {item.Sku}.");
             db.Products.Add(new Product
             {
-                Id = item.Id, Sku = item.Sku, Name = item.Name, Category = item.Category,
+                Id = item.Id, Sku = item.Sku, Name = item.Name, Category = item.Category, Brand = item.Brand,
                 Description = item.Description, PriceMinor = item.PriceMinor, Currency = item.Currency,
                 AvailableQuantity = item.AvailableQuantity, ImageFileName = item.Image.FileName,
                 ImageAltText = item.Image.AltText, ImageSha256 = item.Image.Sha256
