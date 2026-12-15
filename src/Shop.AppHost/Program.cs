@@ -60,4 +60,6 @@ orders.WithEnvironment("Webhook__Secret", callbackKey)
 builder.AddDotnetProject("mobile-gateway", "../Shop.MobileGateway/Shop.MobileGateway.csproj")
     .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http")).WithExternalHttpEndpoints().WaitFor(catalog);
 
+catalog.WithEnvironment("Search__Enabled", builder.Configuration["Search:Enabled"] ?? "false");
+
 builder.Build().Run();

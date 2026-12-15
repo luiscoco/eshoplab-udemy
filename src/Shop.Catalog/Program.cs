@@ -39,6 +39,7 @@ app.MapGet("/db-ready", async (CatalogDbContext db) =>
         : Results.Ok(new { database = db.Database.GetDbConnection().Database });
 });
 app.MapCatalog();
+app.MapFixtureSearch();
 app.MapDefaultEndpoints();
 app.Run();
 return 0;

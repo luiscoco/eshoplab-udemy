@@ -1,12 +1,13 @@
-# Trace a checkout through delivery and fulfillment
+# Explore deterministic product search
 
-Use the order ID and trace context to find related activity and logs in Aspire.
+Use a local feature vocabulary to rank seed products while preserving normal catalog browsing.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/18-test-the-shop) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/20-fixture-search)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/19-trace-checkout) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/21-azure-publish)
 
 ## Run this checkpoint
 
 ```powershell
+$env:Search__Enabled = 'true'
 $env:Parameters__callbackKey = [guid]::NewGuid().ToString('N')
 $env:Parameters__storefrontSecret = [guid]::NewGuid().ToString('N')
 $env:Parameters__shopperPassword = Read-Host 'Set a password for the local student account'
@@ -16,6 +17,8 @@ aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 
 ## What to look for
 
-Place a demo order, keep its order ID, and open **Traces** in the Aspire dashboard. Look for `orders.fulfill`, `catalog.reserve_stock`, and `payment.simulate`. Orders logs carry the same order ID.
+Open `/api/v1/products/search?q=coffee%20mug` on the Catalog endpoint. Canyon Mug should rank first. The regular `/api/v1/products` route still lists four products.
 
-![Trace a checkout through delivery and fulfillment running locally](docs/screenshots/order-paid.png)
+![Explore deterministic product search running locally](docs/screenshots/catalog.png)
+
+This checkpoint provides the deterministic fixture stage of the search lesson.
