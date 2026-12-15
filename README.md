@@ -1,21 +1,16 @@
-# Verify the development machine
+# Pin the SDK and create the solution
 
-Prepare the tools used to build, run, and test the course application.
+Create an empty solution and select the .NET SDK before scaffolding projects.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/00-start-here) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-02-pin-the-sdk)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/01-toolchain) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/02-03-scaffold-storefront)
 
 ## Run this checkpoint
 
 ```powershell
-dotnet --list-sdks
-aspire --version
-docker info --format '{{.OSType}}'
-node --version
-npm --version
+dotnet --version
+dotnet sln eShopLab.slnx list
 ```
 
 ## What to look for
 
-You can see SDK `11.0.101`, Aspire `17.0.1`, and a Docker engine reporting `linux`. The browser tests use the Node.js and npm versions shown by your shell.
-
-[Install the pinned tools](docs/toolchain.md).
+The SDK resolves to `11.0.101` or a compatible patch. The solution contains no projects yet.
