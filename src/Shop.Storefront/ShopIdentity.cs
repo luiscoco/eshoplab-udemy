@@ -76,7 +76,7 @@ internal static class ShopIdentity
         }).RequireAuthorization();
     }
 
-    internal static IResult Page(string title, string body) => Results.Content($"""
+    internal static IResult Page(string title, string body, bool wide = false, int statusCode = StatusCodes.Status200OK) => Results.Content($"""
         <!doctype html>
         <html lang="en">
         <head>
@@ -88,8 +88,8 @@ internal static class ShopIdentity
         <body class="shop-page">
           <a class="shop-skip" href="#shop-main">Skip to content</a>
           <header class="shop-navigation"><a class="shop-brand" href="/">eShopLab<span aria-hidden="true">.</span></a><nav aria-label="Shop"><a href="/products">Catalog</a> <a href="/account">Account</a> <a href="/basket">Basket</a> <a href="/orders">Orders</a></nav></header>
-          <main id="shop-main"><article>{body}</article></main>
+          <main id="shop-main"><article class="{(wide ? "shop-wide" : "")}">{body}</article></main>
         </body>
         </html>
-        """, "text/html; charset=utf-8");
+        """, "text/html; charset=utf-8", statusCode: statusCode);
 }

@@ -16,7 +16,8 @@ internal static class ShopCheckout
             if (response.StatusCode == HttpStatusCode.Conflict) return Results.Redirect("/basket");
             response.EnsureSuccessStatusCode();
             var draft = (await response.Content.ReadFromJsonAsync<Review>(ct))!;
-            return Form(http, anti, Guid.NewGuid(), draft.BasketVersion, new("", "", "", "", "ES"), false, draft: draft);
+            return Form(http, anti, Guid.NewGuid(), draft.BasketVersion, new("", "", "", "", "ES"), false,
+                app.Environment.IsDevelopment(), draft: draft);
         }).RequireAuthorization();
 
         app.MapPost("/checkout", async (HttpContext http, IAntiforgery anti, IHttpClientFactory clients, CancellationToken ct) =>
@@ -39,7 +40,15 @@ internal static class ShopCheckout
             if (response.StatusCode == HttpStatusCode.Conflict)
                 return ShopBasket.HtmlConflict("Checkout could not use this basket snapshot. Review your basket and try again.", "/basket");
             if (response.StatusCode == HttpStatusCode.BadRequest)
-                return Form(http, anti, key, version, address, decline, "Enter a complete shipping address and a supported country.");
+            {
+                using var reviewRequest = new HttpRequestMessage(HttpMethod.Post, "/api/orders/draft");
+                reviewRequest.Headers.Authorization = request.Headers.Authorization;
+                using var reviewResponse = await orders.SendAsync(reviewRequest, ct);
+                var draft = reviewResponse.IsSuccessStatusCode
+                    ? await reviewResponse.Content.ReadFromJsonAsync<Review>(ct) : null;
+                return Form(http, anti, key, version, address, decline, app.Environment.IsDevelopment(),
+                    "Enter a complete shipping address and a supported country.", draft?.BasketVersion == version ? draft : null);
+            }
             response.EnsureSuccessStatusCode();
             var accepted = await response.Content.ReadFromJsonAsync<Accepted>(ct);
             return Results.Redirect($"/orders/{accepted!.OrderId}");
@@ -51,10 +60,18 @@ internal static class ShopCheckout
             var results = await orders.GetFromJsonAsync<Order[]>("/api/orders", ct) ?? [];
             var body = new StringBuilder("<h1>Your orders</h1>");
             body.Append("<p><a href=\"/webhooks\">Manage webhooks</a></p>");
-            if (results.Length == 0) body.Append("<p>You have no orders yet.</p>");
+            if (results.Length == 0)
+                body.Append("<p>You have no orders yet.</p><a class=\"shop-action\" href=\"/products\">Browse the catalog</a>");
+            body.Append("<ul class=\"shop-order-list\">");
             foreach (var order in results)
-                body.Append($"<p><a href=\"/orders/{order.Id}\">{order.Id}</a> · {ShopBasket.Encode(order.Status)}</p>");
-            return ShopIdentity.Page("Order history", body.ToString());
+                body.Append($"""
+                    <li><a href="/orders/{order.Id}">
+                        <span><strong>Order {order.Id.ToString()[..8].ToUpperInvariant()}</strong><small>{order.Id}</small></span>
+                        <span class="shop-order-state">{ShopBasket.Encode(DisplayStatus(order.Status))}</span>
+                    </a></li>
+                    """);
+            body.Append("</ul>");
+            return ShopIdentity.Page("Order history", body.ToString(), wide: true);
         }).RequireAuthorization();
 
         app.MapGet("/orders/{id:guid}", async (Guid id, int? poll, HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
@@ -64,25 +81,33 @@ internal static class ShopCheckout
             if (response.StatusCode == HttpStatusCode.NotFound) return Results.NotFound();
             response.EnsureSuccessStatusCode();
             var order = (await response.Content.ReadFromJsonAsync<Order>(ct))!;
-            var body = new StringBuilder($"<h1>Order {ShopBasket.Encode(order.Status)}</h1><p>Order ID <code>{order.Id}</code></p>");
-            if (order.Reason is { } reason) body.Append($"<p>{ShopBasket.Encode(reason)}</p>");
+            var body = new StringBuilder($"""
+                <h1>Order {ShopBasket.Encode(DisplayStatus(order.Status))}</h1>
+                <p class="shop-order-reference">Order ID <code>{order.Id}</code></p>
+                """);
+            if (order.Reason is { } reason) body.Append($"<p class=\"shop-notice\">{ShopBasket.Encode(reason)}</p>");
+            body.Append("<div class=\"shop-purchase-layout\"><section aria-labelledby=\"order-items\"><h2 id=\"order-items\">Items</h2><ul class=\"shop-review-lines\">");
             foreach (var line in order.Lines)
-                body.Append($"<p>{ShopBasket.Encode(line.Name)} × {line.Quantity} · {ShopBasket.Encode(ShopCatalogClient.Price(line.PriceMinor, line.Currency))}</p>");
-            body.Append($"<p>Total <strong>{ShopBasket.Encode(ShopCatalogClient.Price(order.TotalMinor, order.Lines.FirstOrDefault()?.Currency ?? "EUR"))}</strong></p>");
+                body.Append(ReviewLine(line));
+            body.Append($"</ul><p class=\"shop-summary-total\"><span>Total</span><strong>{ShopBasket.Encode(ShopCatalogClient.Price(order.TotalMinor, order.Lines.FirstOrDefault()?.Currency ?? "EUR"))}</strong></p></section>");
             if (order.History is { Length: > 0 })
             {
-                body.Append("<h2>Order timeline</h2><ol>");
-                foreach (var item in order.History)
-                    body.Append($"<li>{ShopBasket.Encode(item.Status)}</li>");
-                body.Append("</ol>");
+                body.Append("<section class=\"shop-summary\" aria-labelledby=\"order-timeline\"><h2 id=\"order-timeline\">Order timeline</h2><ol class=\"shop-timeline\">");
+                for (var index = 0; index < order.History.Length; index++)
+                {
+                    var current = index == order.History.Length - 1 ? " aria-current=\"step\"" : "";
+                    body.Append($"<li{current}>{ShopBasket.Encode(DisplayStatus(order.History[index].Status))}</li>");
+                }
+                body.Append("</ol></section>");
             }
+            body.Append("</div>");
             if (order.Status == "Submitted")
                 body.Append(ActionForm(http, anti, id, "cancel", "Cancel order"));
             var attempts = Math.Clamp(poll ?? 0, 0, 75);
             if ((order.Status is "Submitted" or "AwaitingValidation" or "StockConfirmed") && attempts < 75)
                 body.Append($"<script>setTimeout(() => location.replace('/orders/{id}?poll={attempts + 1}'), 1500)</script>");
             body.Append("<p><a href=\"/orders\">Order history</a></p>");
-            return ShopIdentity.Page("Order details", body.ToString());
+            return ShopIdentity.Page("Order details", body.ToString(), wide: true);
         }).RequireAuthorization();
 
         app.MapPost("/orders/{id:guid}/{action}", async (Guid id, string action, HttpContext http,
@@ -104,40 +129,58 @@ internal static class ShopCheckout
         $"<form method=\"post\" action=\"/orders/{id}/{action}\">{ShopBasket.HiddenToken(http, anti)}<button class=\"shop-action\">{label}</button></form>";
 
     private static IResult Form(HttpContext http, IAntiforgery anti, Guid key, string version, Shipping address,
-        bool decline, string? error = null, Review? draft = null)
+        bool decline, bool demo, string? error = null, Review? draft = null)
     {
-        var warning = error is null ? "" : $"<p role=\"alert\">{ShopBasket.Encode(error)}</p>";
+        var warning = error is null ? "" : $"<p class=\"shop-notice\" role=\"alert\">{ShopBasket.Encode(error)}</p>";
+        var demoOption = demo
+            ? $"<label class=\"shop-checkbox\"><input name=\"decline\" type=\"checkbox\" {(decline ? "checked" : "")}> Simulate a declined payment</label>"
+            : "";
         var token = ShopBasket.HiddenToken(http, anti);
         var review = new StringBuilder();
         if (draft is not null)
         {
-            review.Append("<h2>Checkout review</h2><ul>");
+            review.Append("<aside class=\"shop-summary\" aria-labelledby=\"checkout-review\"><h2 id=\"checkout-review\">Checkout review</h2><ul class=\"shop-review-lines\">");
             foreach (var line in draft.Lines)
-                review.Append($"<li>{ShopBasket.Encode(line.Name)} × {line.Quantity} · {ShopBasket.Encode(ShopCatalogClient.Price(line.PriceMinor, line.Currency))}</li>");
+                review.Append(ReviewLine(line));
             var currency = draft.Lines.FirstOrDefault()?.Currency ?? "EUR";
-            review.Append($"</ul><p>Estimated total <strong>{ShopBasket.Encode(ShopCatalogClient.Price(draft.TotalMinor, currency))}</strong></p>");
+            review.Append($"</ul><p class=\"shop-summary-total\"><span>Estimated total</span><strong>{ShopBasket.Encode(ShopCatalogClient.Price(draft.TotalMinor, currency))}</strong></p><a href=\"/basket\">Edit basket</a></aside>");
         }
         return ShopIdentity.Page("Checkout", $"""
             <h1>Checkout</h1>
             {warning}
-            {review}
-            <form method="post" action="/checkout">
+            <form class="shop-purchase-layout shop-checkout-form" method="post" action="/checkout">
               {token}
               <input type="hidden" name="checkoutKey" value="{key}">
               <input type="hidden" name="basketVersion" value="{ShopBasket.Encode(version)}">
-              {Field("recipient", "Name", address.Recipient, "name")}
-              {Field("street", "Street address", address.Street, "street-address")}
-              {Field("city", "City", address.City, "address-level2")}
-              {Field("postalCode", "Postal code", address.PostalCode, "postal-code")}
-              {Field("countryCode", "Country code", address.CountryCode, "country")}
-              <label><input name="decline" type="checkbox" {(decline ? "checked" : "")}> Simulate a declined payment</label>
-              <button type="submit" class="shop-action">Place demo order</button>
+              <div class="shop-shipping-form">
+                <h2>Shipping address</h2>
+                {Field("recipient", "Name", address.Recipient, "name")}
+                {Field("street", "Street address", address.Street, "street-address")}
+                <div class="shop-address-row">
+                  {Field("city", "City", address.City, "address-level2")}
+                  {Field("postalCode", "Postal code", address.PostalCode, "postal-code")}
+                </div>
+                {Field("countryCode", "Country code", address.CountryCode, "country")}
+                {demoOption}
+              </div>
+              {review}
+              <div class="shop-submit"><button type="submit" class="shop-action">Place demo order</button></div>
             </form>
-            """);
+            """, wide: true);
     }
 
     private static string Field(string id, string label, string value, string autocomplete) =>
-        $"<label for=\"{id}\">{label}</label><input name=\"{id}\" id=\"{id}\" value=\"{ShopBasket.Encode(value)}\" autocomplete=\"{autocomplete}\" maxlength=\"150\" required>";
+        $"<div><label for=\"{id}\">{label}</label><input name=\"{id}\" id=\"{id}\" value=\"{ShopBasket.Encode(value)}\" autocomplete=\"{autocomplete}\" maxlength=\"150\" required></div>";
+
+    private static string ReviewLine(Line line) =>
+        $"<li><span>{ShopBasket.Encode(line.Name)} × {line.Quantity}</span><strong>{ShopBasket.Encode(ShopCatalogClient.Price(line.PriceMinor * (long)line.Quantity, line.Currency))}</strong></li>";
+
+    private static string DisplayStatus(string status) => status switch
+    {
+        "AwaitingValidation" => "Awaiting validation",
+        "StockConfirmed" => "Stock confirmed",
+        _ => status
+    };
 
     internal static async Task<HttpClient> OrdersClient(HttpContext http, IHttpClientFactory clients)
     {

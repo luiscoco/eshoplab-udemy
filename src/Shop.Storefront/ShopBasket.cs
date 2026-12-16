@@ -17,9 +17,12 @@ internal static class ShopBasket
             IAntiforgery anti, CancellationToken ct) =>
         {
             var snapshot = await Read(client, http, ct);
-            var html = new StringBuilder("<h1>Your basket</h1>");
+            const string title = "<h1>Your basket</h1>";
             if (snapshot.Lines.Count == 0)
-                return ShopIdentity.Page("Empty basket", html + "<p>Your basket is empty.</p><a href=\"/products\">Browse the catalog</a>");
+                return ShopIdentity.Page("Empty basket", title + """
+                    <p>Your basket is empty.</p><a class="shop-action" href="/products">Browse the catalog</a>
+                    """, wide: true);
+            var html = new StringBuilder();
             var token = HiddenToken(http, anti);
             long total = 0;
             var currency = "EUR";
@@ -33,24 +36,45 @@ internal static class ShopBasket
                     currency = product.Currency;
                 }
                 var label = Encode(product?.Name ?? "Unavailable product");
+                var price = product is null ? "" : $"<p>{Encode(ShopCatalogClient.Price(product.PriceMinor, product.Currency))} each</p>";
+                var picture = product?.ImageUrl is null
+                    ? "<span class=\"shop-basket-placeholder\" aria-hidden=\"true\"></span>"
+                    : $"<img src=\"/product-images/{id}\" alt=\"\" width=\"96\" height=\"96\" loading=\"lazy\">";
+                var name = product is null ? label : $"<a href=\"/products/{id}\">{label}</a>";
                 html.Append($"""
                     <section class="shop-line">
-                      <h2>{label}</h2>
+                      {picture}
+                      <div>
+                      <h2>{name}</h2>
+                      {price}
                       <form method="post" action="/basket/quantity">
                         {token}
                         <input type="hidden" name="productId" value="{id}">
                         <input type="hidden" name="basketVersion" value="{Encode(snapshot.Version)}">
-                        <label for="quantity-{id}">Quantity</label>
-                        <input id="quantity-{id}" name="quantity" type="number" min="1" max="99" value="{line.Quantity}">
-                        <button class="shop-action" type="submit" name="action" value="update">Update</button>
-                        <button class="shop-action" type="submit" name="action" value="remove" formnovalidate>Remove</button>
+                        <div class="shop-line-controls">
+                          <label for="quantity-{id}">Quantity
+                            <input id="quantity-{id}" name="quantity" type="number" min="1" max="99" value="{line.Quantity}">
+                          </label>
+                          <button class="shop-action shop-secondary" type="submit" name="action" value="update">Update</button>
+                          <button class="shop-action shop-secondary" type="submit" name="action" value="remove" formnovalidate>Remove</button>
+                        </div>
                       </form>
+                      </div>
                     </section>
                     """);
             }
-            html.Append($"<p>Total <strong>{Encode(ShopCatalogClient.Price(total, currency))}</strong></p>");
-            html.Append("<a class=\"shop-action\" href=\"/checkout\">Checkout</a>");
-            return ShopIdentity.Page("Your basket", html.ToString());
+            return ShopIdentity.Page("Your basket", $"""
+                {title}
+                <div class="shop-purchase-layout">
+                  <section aria-label="Basket items">{html}</section>
+                  <aside class="shop-summary" aria-labelledby="basket-summary">
+                    <h2 id="basket-summary">Basket summary</h2>
+                    <p class="shop-summary-total"><span>Total</span><strong>{Encode(ShopCatalogClient.Price(total, currency))}</strong></p>
+                    <a class="shop-action" href="/checkout">Checkout</a>
+                    <a href="/products">Continue shopping</a>
+                  </aside>
+                </div>
+                """, wide: true);
         }).RequireAuthorization();
 
         app.MapPost("/basket/add", (HttpContext http, BasketClient client, ShopCatalogClient catalog,
@@ -106,9 +130,9 @@ internal static class ShopBasket
         return $"<input type=\"hidden\" name=\"{Encode(token.FormFieldName)}\" value=\"{Encode(token.RequestToken!)}\">";
     }
 
-    internal static IResult HtmlConflict(string message, string link) => Results.Content(
-        $"<!doctype html><meta charset=\"utf-8\"><title>Review your request</title><p>{Encode(message)}</p><a href=\"{link}\">Continue</a>",
-        "text/html; charset=utf-8", statusCode: StatusCodes.Status409Conflict);
+    internal static IResult HtmlConflict(string message, string link) => ShopIdentity.Page("Review your request",
+        $"<h1>Review your request</h1><p role=\"alert\">{Encode(message)}</p><a class=\"shop-action\" href=\"{Encode(link)}\">Continue</a>",
+        statusCode: StatusCodes.Status409Conflict);
 
     internal static string Encode(string value) => HtmlEncoder.Default.Encode(value);
 }

@@ -4,7 +4,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
 const { mobileShopping } = require('./shop-mobile.cjs');
-const { shopHome, shopProducts } = require('./shop-visual.cjs');
+const { assertFitsViewport, shopHome, shopProducts } = require('./shop-visual.cjs');
 
 const origin = process.env.ESHOP_STOREFRONT_URL || 'http://localhost:5180';
 const password = process.env.ESHOP_SHOPPER_PASSWORD;
@@ -15,14 +15,37 @@ async function purchase(page, decline, cancelEarly = false) {
   await page.getByRole('link', { name: /Canyon Mug/ }).click();
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await page.getByRole('heading', { name: 'Your basket' }).waitFor();
+  if (!decline && !cancelEarly) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertFitsViewport(page);
+    await page.getByLabel('Quantity').fill('2');
+    await page.getByRole('button', { name: 'Update' }).click();
+    await page.getByText('29.80 EUR', { exact: true }).waitFor();
+    await page.getByLabel('Quantity').fill('1');
+    await page.getByRole('button', { name: 'Update' }).click();
+    await page.getByText('14.90 EUR', { exact: true }).waitFor();
+    await page.waitForFunction(() => document.querySelector('.shop-line img')?.naturalWidth > 0);
+    await page.screenshot({path: path.join('artifacts', 'visual-basket-phone.png'), fullPage: true});
+  }
   await page.getByRole('link', { name: 'Checkout' }).click();
   await page.getByRole('heading', { name: 'Checkout review' }).waitFor();
-  if (!decline && !cancelEarly)
+  if (!decline && !cancelEarly) {
+    await assertFitsViewport(page);
+    await page.screenshot({path: path.join('artifacts', 'visual-checkout-phone.png'), fullPage: true});
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.screenshot({path: path.join('artifacts', 'browser-checkout-review.png')});
+  }
   await page.getByLabel('Name', { exact: true }).fill('Demo Shopper');
   await page.getByLabel('Street address').fill('1 Demo Lane');
   await page.getByLabel('City', { exact: true }).fill('Madrid');
   await page.getByLabel('Postal code').fill('28001');
+  if (!decline && !cancelEarly) {
+    await page.getByLabel('Country code').fill('ZZ');
+    await page.getByRole('button', { name: 'Place demo order' }).click();
+    await page.getByRole('alert').filter({ hasText: 'Enter a complete shipping address and a supported country.' }).waitFor();
+    await page.getByRole('heading', { name: 'Checkout review' }).waitFor();
+    assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), 'Demo Shopper');
+  }
   await page.getByLabel('Country code').fill('ES');
   if (decline) await page.getByLabel('Simulate a declined payment').check();
   await page.getByRole('button', { name: 'Place demo order' }).click();
@@ -75,7 +98,7 @@ async function main() {
     await page.getByRole('heading', { name: 'Delivery attempts' }).waitFor();
     const paid = await purchase(page, false);
     await page.getByRole('heading', { name: 'Order timeline' }).waitFor();
-    for (const step of ['Submitted', 'AwaitingValidation', 'StockConfirmed', 'Paid']) {
+    for (const step of ['Submitted', 'Awaiting validation', 'Stock confirmed', 'Paid']) {
       await page.getByRole('listitem').filter({ hasText: new RegExp(`^${step}$`) }).waitFor();
     }
     const operatorPassword = process.env.ESHOP_OPERATOR_PASSWORD;
