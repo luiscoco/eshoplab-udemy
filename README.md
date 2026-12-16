@@ -4,6 +4,8 @@ Carry the storefront style through the purchase and show shoppers what happened 
 
 [Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
 
+[Opening lectures, videos, and slides](docs/course-opening/README.md)
+
 ## Run this checkpoint
 
 Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.

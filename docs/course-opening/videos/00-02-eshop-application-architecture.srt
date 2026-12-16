@@ -1,0 +1,932 @@
+1
+00:00:00,322 --> 00:00:04,932
+Welcome to eShop application architecture.
+Open the full diagram if you want to follow
+
+2
+00:00:04,932 --> 00:00:09,507
+along. We'll start by walking through every
+card in the overview, then trace one real
+
+3
+00:00:09,507 --> 00:00:13,839
+shopper order through those same components.
+The red outline will show you where to look.
+
+4
+00:00:14,888 --> 00:00:19,984
+Start with Aspire App Host. This is the
+local application model. It declares the web
+
+5
+00:00:19,984 --> 00:00:25,846
+and worker projects and starts dependencies
+such as PostgreSQL, Redis, RabbitMQ, and
+
+6
+00:00:25,846 --> 00:00:30,651
+Keycloak. References give each project the
+endpoints or connection settings it needs.
+
+7
+00:00:30,858 --> 00:00:34,826
+App Host coordinates startup so the projects
+can run together on your machine.
+
+8
+00:00:35,855 --> 00:00:40,782
+The browser is where a shopper opens the
+site, browses products, and checks an order.
+
+9
+00:00:40,987 --> 00:00:45,587
+An operator can use the same site to manage
+the catalog and ship a paid order. The
+
+10
+00:00:45,587 --> 00:00:49,883
+browser sends requests to the storefront. It
+reaches the underlying services through that
+
+11
+00:00:49,883 --> 00:00:50,914
+web application.
+
+12
+00:00:51,955 --> 00:00:56,602
+The Blazor storefront renders the web
+experience. It calls Catalog and Orders over
+
+13
+00:00:56,602 --> 00:01:03,337
+HTTP and uses gRPC for Basket. For example,
+the storefront asks Catalog for the products
+
+14
+00:01:03,337 --> 00:01:07,973
+on the selected page, then combines that
+result with its own layout, prices, and
+
+15
+00:01:07,973 --> 00:01:09,089
+stock indicators.
+
+16
+00:01:10,155 --> 00:01:15,178
+The optional .NET MAUI app is a second way
+to shop. It reads the same catalog and shows
+
+17
+00:01:15,178 --> 00:01:19,899
+the same order data. It can start a Keycloak
+device sign-in, which the shopper approves
+
+18
+00:01:19,899 --> 00:01:23,551
+in a browser before opening protected
+functions such as the basket.
+
+19
+00:01:24,622 --> 00:01:30,191
+The YARP Mobile Gateway provides the native
+app with an HTTP entry point. Public catalog
+
+20
+00:01:30,191 --> 00:01:34,450
+requests reach Catalog through the gateway.
+For protected shopping operations, the
+
+21
+00:01:34,450 --> 00:01:38,892
+gateway validates the shopper token and
+calls the appropriate backend. This gives
+
+22
+00:01:38,892 --> 00:01:41,707
+the native app a consistent interface to the
+same shop.
+
+23
+00:01:42,755 --> 00:01:48,190
+Keycloak manages identity in the shop realm.
+Browser sign-in uses OpenID Connect. The
+
+24
+00:01:48,190 --> 00:01:53,348
+mobile app uses device authorization. The
+issued tokens identify the shopper and carry
+
+25
+00:01:53,348 --> 00:01:58,154
+the claims that protected endpoints use. An
+operator role grants catalog or fulfillment
+
+26
+00:01:58,154 --> 00:02:00,047
+operations at the service boundary.
+
+27
+00:02:01,088 --> 00:02:06,597
+Catalog owns what the shop sells. Its
+PostgreSQL database stores listings, prices,
+
+28
+00:02:06,597 --> 00:02:12,106
+and stock. Catalog exposes browsing,
+details, and batch product lookup. It also
+
+29
+00:02:12,106 --> 00:02:16,512
+handles inventory reservation requests
+during checkout. When Ordering needs a price
+
+30
+00:02:16,512 --> 00:02:20,176
+or inventory decision, it asks the service
+that owns that information.
+
+31
+00:02:21,222 --> 00:02:27,385
+Basket stores each shopper's cart in Redis
+and exposes a gRPC interface. It also stores
+
+32
+00:02:27,385 --> 00:02:31,948
+a version. When the shopper replaces the
+contents, the service compares the expected
+
+33
+00:02:31,948 --> 00:02:36,390
+version with the current one. This prevents
+a second tab from silently overwriting a
+
+34
+00:02:36,390 --> 00:02:37,154
+newer edit.
+
+35
+00:02:38,188 --> 00:02:42,654
+Ordering validates checkout with Basket and
+Catalog, then persists an order and its
+
+36
+00:02:42,654 --> 00:02:47,956
+line-item prices in its own PostgreSQL
+database. The same transaction saves the
+
+37
+00:02:47,956 --> 00:02:52,665
+first outbox event. That gives the system a
+durable record of both the purchase and the
+
+38
+00:02:52,665 --> 00:02:54,970
+work it still needs to send to RabbitMQ.
+
+39
+00:02:56,022 --> 00:03:00,535
+RabbitMQ carries messages between
+independent services. The exchange routes
+
+40
+00:03:00,535 --> 00:03:05,207
+inventory requests and results, payment
+requests and results, and order lifecycle
+
+41
+00:03:05,207 --> 00:03:10,328
+events to their queues. Workers can process
+those messages after checkout returns. The
+
+42
+00:03:10,328 --> 00:03:14,722
+outbox and idempotent handlers help the
+workflow recover from interruptions and
+
+43
+00:03:14,722 --> 00:03:15,558
+retries.
+
+44
+00:03:16,588 --> 00:03:21,041
+The Payment worker handles the request that
+follows an approved stock reservation. It
+
+45
+00:03:21,041 --> 00:03:26,041
+simulates a payment provider, then publishes
+an approval or a decline. Ordering uses that
+
+46
+00:03:26,041 --> 00:03:30,264
+result to advance the order or start a
+cancellation path, which can release the
+
+47
+00:03:30,264 --> 00:03:31,186
+reserved stock.
+
+48
+00:03:32,255 --> 00:03:36,088
+The Webhooks service consumes paid and
+shipped events. It finds matching
+
+49
+00:03:36,088 --> 00:03:40,664
+subscriptions and creates a delivery record
+for each destination in its PostgreSQL
+
+50
+00:03:40,664 --> 00:03:46,635
+database. It signs each HTTP callback and
+records the response. A temporary failure
+
+51
+00:03:46,635 --> 00:03:49,170
+can be retried independently for that
+destination.
+
+52
+00:03:50,222 --> 00:03:54,395
+These demo receivers show what happens on
+the other end of the callback. A receiver
+
+53
+00:03:54,395 --> 00:03:58,982
+verifies the signature and checks whether it
+has seen the delivery before. The separate
+
+54
+00:03:58,982 --> 00:04:03,096
+receivers let you compare a successful
+delivery with a temporary failure and its
+
+55
+00:04:03,096 --> 00:04:04,115
+retry history.
+
+56
+00:04:05,188 --> 00:04:09,266
+ServiceDefaults gives the projects shared
+conventions for health checks, service
+
+57
+00:04:09,266 --> 00:04:14,932
+discovery, and OpenTelemetry. The Aspire
+dashboard shows the running resources, logs,
+
+58
+00:04:14,932 --> 00:04:19,811
+metrics, and traces. After you browse a
+product or place an order, use a trace to
+
+59
+00:04:19,811 --> 00:04:22,177
+follow the request across service
+boundaries.
+
+60
+00:04:23,255 --> 00:04:27,962
+Use the legend to follow both kinds of
+traffic. Solid lines show synchronous calls,
+
+61
+00:04:28,011 --> 00:04:33,083
+where a caller waits for a response. Dashed
+lines show asynchronous RabbitMQ messages.
+
+62
+00:04:33,290 --> 00:04:37,671
+At checkout, Ordering first validates the
+basket and product details with synchronous
+
+63
+00:04:37,671 --> 00:04:40,753
+calls. It then hands off background work
+through events.
+
+64
+00:04:41,788 --> 00:04:46,399
+App Host is the composition project. It
+describes which application projects and
+
+65
+00:04:46,399 --> 00:04:51,095
+infrastructure resources start together, and
+which references they receive. Start here to
+
+66
+00:04:51,095 --> 00:04:53,036
+understand the shape of the local system.
+
+67
+00:04:54,088 --> 00:04:59,183
+ServiceDefaults is shared configuration. It
+gives each project consistent health checks,
+
+68
+00:04:59,281 --> 00:05:04,014
+service discovery, and OpenTelemetry, so the
+first small application and the later
+
+69
+00:05:04,014 --> 00:05:06,016
+services can be observed the same way.
+
+70
+00:05:07,088 --> 00:05:11,480
+The storefront is the first application you
+can run in a browser. Getting that boundary
+
+71
+00:05:11,480 --> 00:05:16,018
+working gives you a place to add the
+catalog, identity, and basket one at a time.
+
+72
+00:05:17,088 --> 00:05:21,880
+Pause and try this. Run AppHost and locate
+the storefront in the Aspire dashboard.
+
+73
+00:05:23,655 --> 00:05:28,422
+The browser makes a request for a page. A
+product filter is a good starting example.
+
+74
+00:05:28,629 --> 00:05:32,706
+From the shopper's perspective, the response
+is a page with the matching products.
+
+75
+00:05:33,755 --> 00:05:38,572
+The storefront translates that page request
+into a service call. It supplies the filter
+
+76
+00:05:38,572 --> 00:05:42,588
+to Catalog, reads the returned data, and
+renders it with the shop's layout.
+
+77
+00:05:43,655 --> 00:05:48,848
+The service protocol depends on the
+boundary. Catalog and Orders expose HTTP
+
+78
+00:05:48,848 --> 00:05:55,462
+endpoints. Basket exposes a gRPC contract
+for cart reads and updates. Aspire provides
+
+79
+00:05:55,462 --> 00:05:57,294
+the connection settings in development.
+
+80
+00:05:58,322 --> 00:06:02,834
+Pause and try this. Follow one Catalog
+request and one Basket request.
+
+81
+00:06:04,622 --> 00:06:09,353
+Keycloak contains a realm called shop. The
+realm defines the clients and shop roles.
+
+82
+00:06:09,560 --> 00:06:13,843
+When a user signs in, it issues a token with
+identity and claims used by the app.
+
+83
+00:06:14,888 --> 00:06:20,057
+The browser storefront uses OpenID Connect.
+The shopper authenticates with Keycloak, and
+
+84
+00:06:20,057 --> 00:06:23,090
+the storefront establishes a session for the
+returned identity.
+
+85
+00:06:24,155 --> 00:06:28,887
+Protected endpoints validate the token and
+apply authorization. A shopper sees their
+
+86
+00:06:28,887 --> 00:06:32,722
+own orders and basket. Catalog editing
+checks for the operator role at the
+
+87
+00:06:32,722 --> 00:06:33,364
+endpoint.
+
+88
+00:06:34,422 --> 00:06:39,359
+Pause and try this. Explain why hiding an
+operator button cannot protect an API.
+
+89
+00:06:41,122 --> 00:06:47,249
+The Product API exposes listings, filters,
+images, and item details. The batch lookup
+
+90
+00:06:47,249 --> 00:06:51,581
+lets Ordering retrieve product information
+for all basket lines in one request.
+
+91
+00:06:52,655 --> 00:06:58,248
+The Catalog database owns products, prices,
+and inventory. Later, the inventory handler
+
+92
+00:06:58,248 --> 00:07:02,823
+reserves or releases stock for a specific
+order. That keeps the stock decision next to
+
+93
+00:07:02,823 --> 00:07:03,672
+the stock data.
+
+94
+00:07:04,722 --> 00:07:09,914
+Operators create, update, and retire
+listings. A historical order keeps its own
+
+95
+00:07:09,914 --> 00:07:14,744
+line-item snapshot, so changing today's
+product name or price does not alter a past
+
+96
+00:07:14,744 --> 00:07:15,351
+receipt.
+
+97
+00:07:16,422 --> 00:07:20,194
+Pause and try this. Find where Orders gets
+its prices at checkout.
+
+98
+00:07:21,988 --> 00:07:27,120
+The shopper identity tells Basket which cart
+to read. A cart belongs to that shopper, so
+
+99
+00:07:27,120 --> 00:07:30,117
+one user's write cannot be applied to
+another user's cart.
+
+100
+00:07:31,188 --> 00:07:36,017
+The gRPC service can read a basket or
+replace its lines. A write carries the
+
+101
+00:07:36,017 --> 00:07:40,192
+version the caller has seen, which gives the
+service enough information to detect a stale
+
+102
+00:07:40,192 --> 00:07:40,592
+edit.
+
+103
+00:07:41,655 --> 00:07:46,617
+Redis compares versions and updates the cart
+atomically. After payment, cleanup can clear
+
+104
+00:07:46,617 --> 00:07:51,022
+the purchased version. If the shopper has
+already changed the cart, the newer contents
+
+105
+00:07:51,022 --> 00:07:51,896
+are preserved.
+
+106
+00:07:52,955 --> 00:07:57,358
+Pause and try this. Predict what happens
+when two tabs edit the same basket.
+
+107
+00:07:59,155 --> 00:08:03,390
+At checkout the storefront submits the
+shipping details, expected basket version,
+
+108
+00:08:03,572 --> 00:08:08,231
+and an idempotency key. A repeat of the same
+request can then return the original order.
+
+109
+00:08:09,288 --> 00:08:13,716
+Ordering re-reads the basket and asks
+Catalog for product information. It uses
+
+110
+00:08:13,716 --> 00:08:18,025
+those authoritative prices to validate the
+lines and create the purchase, instead of
+
+111
+00:08:18,025 --> 00:08:19,687
+trusting a price from the page.
+
+112
+00:08:20,755 --> 00:08:25,511
+The orders database holds the order and
+line-item snapshot. A retry with the same
+
+113
+00:08:25,511 --> 00:08:30,632
+key and payload finds the saved result. A
+changed payload under the same key returns a
+
+114
+00:08:30,632 --> 00:08:31,420
+conflict.
+
+115
+00:08:32,488 --> 00:08:37,438
+Pause and try this. Retry one request with
+the same idempotency key and payload.
+
+116
+00:08:39,222 --> 00:08:44,633
+The database transaction commits two records
+together: the order and its outbox event. A
+
+117
+00:08:44,633 --> 00:08:48,492
+successful write therefore leaves a durable
+record of the background work that still
+
+118
+00:08:48,492 --> 00:08:49,329
+needs to happen.
+
+119
+00:08:50,388 --> 00:08:55,059
+The relay finds unpublished outbox records
+and sends them to RabbitMQ. It waits for the
+
+120
+00:08:55,059 --> 00:08:59,683
+broker's confirmation before marking the
+record as sent. An unavailable broker leaves
+
+121
+00:08:59,683 --> 00:09:00,981
+work pending for retry.
+
+122
+00:09:02,022 --> 00:09:06,680
+RabbitMQ routes confirmed messages to the
+workers' queues. The publisher confirmation
+
+123
+00:09:06,680 --> 00:09:11,122
+tells the relay the broker accepted the
+message. Each worker still needs to process
+
+124
+00:09:11,122 --> 00:09:12,092
+its own delivery.
+
+125
+00:09:13,155 --> 00:09:17,777
+Pause and try this. Predict what happens if
+RabbitMQ is offline at commit time.
+
+126
+00:09:19,555 --> 00:09:23,851
+Catalog receives the inventory request and
+attempts the reservation against its stock
+
+127
+00:09:23,851 --> 00:09:28,571
+data. It publishes the outcome so Ordering
+can advance the order or handle an
+
+128
+00:09:28,571 --> 00:09:29,747
+unavailable product.
+
+129
+00:09:30,822 --> 00:09:35,383
+After stock is confirmed, Ordering requests
+payment. The payment worker simulates a
+
+130
+00:09:35,383 --> 00:09:40,286
+provider and publishes approval or decline.
+A decline can lead to compensation for the
+
+131
+00:09:40,286 --> 00:09:41,390
+stock reservation.
+
+132
+00:09:42,455 --> 00:09:46,555
+Ordering applies the results to the saved
+order state. When it publishes the paid
+
+133
+00:09:46,555 --> 00:09:51,167
+event, Basket and Webhooks can receive it
+independently and perform their own work.
+
+134
+00:09:52,222 --> 00:09:56,698
+Pause and try this. Trace both an approved
+payment and a failed reservation.
+
+135
+00:09:58,488 --> 00:10:03,014
+Submitted records the accepted checkout.
+Awaiting Validation is the timed window that
+
+136
+00:10:03,014 --> 00:10:07,382
+follows. The shopper can cancel in that
+window before the workflow progresses.
+
+137
+00:10:08,422 --> 00:10:13,068
+Stock Confirmed records a successful
+reservation. A successful simulated payment
+
+138
+00:10:13,068 --> 00:10:17,594
+then moves the order to Paid, which makes
+the order eligible for operator fulfillment.
+
+139
+00:10:18,655 --> 00:10:23,253
+The operator can mark a paid order as
+Shipped. An inventory failure, a payment
+
+140
+00:10:23,253 --> 00:10:27,379
+decline, or a valid early shopper
+cancellation can lead to Cancelled.
+
+141
+00:10:28,422 --> 00:10:32,291
+Pause and try this. Explain when the shopper
+can still cancel the order.
+
+142
+00:10:34,088 --> 00:10:39,415
+A shopper can retry after a response is
+lost. Ordering uses the idempotency key and
+
+143
+00:10:39,415 --> 00:10:43,394
+payload to recognize the same request and
+return the earlier result.
+
+144
+00:10:44,455 --> 00:10:49,417
+If the broker is unavailable, the outbox
+still holds the event. A restart can resume
+
+145
+00:10:49,417 --> 00:10:54,053
+publishing. A crash after sending and before
+marking the record sent can also cause a
+
+146
+00:10:54,053 --> 00:10:55,035
+repeat delivery.
+
+147
+00:10:56,088 --> 00:11:00,504
+Consumers guard their business updates
+against repeat messages. The recovery tests
+
+148
+00:11:00,504 --> 00:11:05,019
+check that replay does not reserve stock a
+second time and that purchased-cart cleanup
+
+149
+00:11:05,019 --> 00:11:06,717
+respects a newer basket version.
+
+150
+00:11:07,788 --> 00:11:11,257
+Pause and try this. Name one recovery check
+at each boundary.
+
+151
+00:11:13,055 --> 00:11:17,884
+RabbitMQ distributes the paid and shipped
+lifecycle events. Webhooks consumes those
+
+152
+00:11:17,884 --> 00:11:22,216
+events separately from services that
+maintain order state or clean up the basket.
+
+153
+00:11:23,255 --> 00:11:27,454
+Webhooks finds the subscriptions for the
+event, records each attempt, and sends a
+
+154
+00:11:27,454 --> 00:11:33,204
+signed HTTP request. A failing destination
+can retry independently of a successful one.
+
+155
+00:11:34,255 --> 00:11:39,753
+The demo receiver verifies the HMAC
+signature and records delivery identity so
+
+156
+00:11:39,753 --> 00:11:43,950
+it can recognize a duplicate. Compare the
+receiver results with the attempt history in
+
+157
+00:11:43,950 --> 00:11:44,629
+the web app.
+
+158
+00:11:45,688 --> 00:11:49,897
+Pause and try this. Distinguish a broker
+event from a signed webhook delivery.
+
+159
+00:11:51,688 --> 00:11:56,396
+The optional .NET MAUI client loads the same
+catalog as the browser. For protected
+
+160
+00:11:56,396 --> 00:12:00,437
+actions, it requests a device sign-in, and
+the shopper approves that request in a
+
+161
+00:12:00,437 --> 00:12:01,092
+browser.
+
+162
+00:12:02,155 --> 00:12:07,275
+The YARP gateway is the native-facing HTTP
+boundary. It receives the app's public
+
+163
+00:12:07,275 --> 00:12:10,758
+catalog calls and the shopper's
+authenticated requests without making the
+
+164
+00:12:10,758 --> 00:12:13,245
+mobile app address every backend itself.
+
+165
+00:12:14,288 --> 00:12:19,396
+The course then uses the gateway to reach
+Catalog, Basket, and Orders. A purchase
+
+166
+00:12:19,396 --> 00:12:23,656
+started in the native client appears in the
+same order history because both clients use
+
+167
+00:12:23,656 --> 00:12:24,784
+the same services.
+
+168
+00:12:25,822 --> 00:12:29,934
+Pause and try this. Trace device approval
+before a protected order call.
+
+169
+00:12:31,722 --> 00:12:36,271
+The optional search lesson adds a text query
+to Catalog. Products are still owned by
+
+170
+00:12:36,271 --> 00:12:40,955
+Catalog, so search can be introduced without
+changing who controls a product record.
+
+171
+00:12:42,022 --> 00:12:47,324
+The fixture provider turns known vocabulary
+into predictable matches. A fixed data set
+
+172
+00:12:47,324 --> 00:12:51,486
+makes the search exercise repeatable and
+easy to check on another student's machine.
+
+173
+00:12:52,555 --> 00:12:57,469
+Catalog returns the matching products with
+scores. Try coffee and compare the results
+
+174
+00:12:57,469 --> 00:12:59,944
+with the catalog products you already
+recognize.
+
+175
+00:13:01,022 --> 00:13:05,740
+Pause and try this. Try the fixture query
+“coffee” when the feature is enabled.
+
+176
+00:13:07,555 --> 00:13:12,226
+Use the Aspire dashboard to inspect the
+running projects and dependencies. A trace
+
+177
+00:13:12,226 --> 00:13:15,660
+can connect a storefront request to the
+Catalog call or help you see where a
+
+178
+00:13:15,660 --> 00:13:17,577
+checkout operation is spending time.
+
+179
+00:13:18,655 --> 00:13:23,691
+The automated checks exercise unit rules, a
+shopper journey in Playwright, and recovery
+
+180
+00:13:23,691 --> 00:13:28,107
+after broker or worker interruptions. Each
+check tells you which part of the system
+
+181
+00:13:28,107 --> 00:13:29,490
+behaved as expected.
+
+182
+00:13:30,555 --> 00:13:35,214
+The optional Azure exercise generates a
+Container Apps model locally. Inspect the
+
+183
+00:13:35,214 --> 00:13:40,202
+public HTTPS entry points and internal
+service ingress. The generated
+
+184
+00:13:40,202 --> 00:13:42,907
+infrastructure is a separate step from
+deploying it.
+
+185
+00:13:43,955 --> 00:13:48,674
+Pause and try this. Use a trace to connect
+the user-facing symptom to a service call.
+
+186
+00:13:50,455 --> 00:13:54,907
+Begin with App Host, ServiceDefaults, and
+the storefront. At this stage you can
+
+187
+00:13:54,907 --> 00:13:58,766
+already run the application and identify its
+resources in Aspire.
+
+188
+00:13:59,822 --> 00:14:05,682
+Next, add the catalog, identity, basket, and
+checkout. Follow the first order into
+
+189
+00:14:05,682 --> 00:14:09,455
+RabbitMQ and watch the stock and payment
+results update its state.
+
+190
+00:14:10,522 --> 00:14:15,290
+Then add recovery checks, operator
+workflows, webhook delivery, the native app,
+
+191
+00:14:15,437 --> 00:14:20,010
+the local Azure publish model, and the final
+visual design. Keep the map beside you as
+
+192
+00:14:20,010 --> 00:14:21,418
+each new boundary appears.
+
+193
+00:14:22,488 --> 00:14:26,588
+Pause and try this. Keep the infographic
+beside the project as you build.

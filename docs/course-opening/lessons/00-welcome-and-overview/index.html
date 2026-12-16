@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome and Overview · eShopLab</title>
+<style>
+:root {color-scheme:light;--surface:#fffdfa;--paper:#f4f3ec;--ink:#243148;--green:#204d40;--line:#d7d9cf}
+* {box-sizing:border-box}
+body {margin:0;background:var(--paper);color:var(--ink);font:16px/1.53 "Segoe UI",sans-serif}
+header {padding:1.55rem max(1.25rem,calc((100vw - 1456px)/2));background:#192837;color:white}
+h1 {font:600 clamp(2.45rem,6vw,4.7rem)/1.08 Georgia,serif;margin:0}
+header p {margin:.7rem 0 0}
+main {display:grid;gap:1.6rem;width:min(1456px,100% - 2.5rem);margin:1.6rem auto 3rem}
+video {width:100%;display:block;aspect-ratio:16/9;background:#15282e;border-radius:.55rem}
+nav a {color:var(--green)}
+nav {display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin-top:1rem}
+:focus-visible {outline:3px solid #ad6338;outline-offset:3px}
+aside {border:1px solid var(--line);border-radius:.5rem;background:var(--surface);padding:.9rem}
+aside h2 {font:600 1.5rem/1.15 Georgia,serif;margin:.15rem .45rem .65rem}
+ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:0 1rem;list-style:none;padding:0;margin:0}
+button {display:grid;grid-template-columns:3rem 1fr;gap:.55rem;width:100%;min-height:44px;text-align:left;background:transparent;color:inherit;border:0;border-top:1px solid var(--line);padding:.52rem .45rem;font:inherit;cursor:pointer}
+button:hover {background:#e8eee4} time {color:var(--green);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header><h1>Welcome and Overview</h1><p>Tour the finished eShopLab and browse all 14 catalog products.</p></header>
+<main>
+<section aria-label="Course overview video">
+<video controls preload="metadata" playsinline poster="../../videos/00-01-welcome-and-overview-cover.png">
+<source src="../../videos/00-01-welcome-and-overview.mp4" type="video/mp4">
+<track kind="captions" srclang="en" label="English" src="../../videos/00-01-welcome-and-overview.vtt">
+</video>
+<nav aria-label="Lesson resources">
+<a href="../../videos/00-01-welcome-and-overview.mp4" download>Download MP4</a>
+<a href="../../videos/00-01-welcome-and-overview.srt" download>Download SRT</a>
+<a href="welcome-and-overview-slides.zip" download>Download slides</a>
+<a href="../../udemy-student-instructions/00-01-student-instructions.txt" download>Download lesson notes</a>
+<a href="../00-eshop-application-architecture/index.html">Continue to the application architecture</a>
+</nav>
+</section>
+<aside aria-labelledby="topics"><h2 id="topics">Jump to a topic</h2><ol>
+<li><button type="button" data-time="0.00"><time>0:00</time><span>Welcome</span></button></li>
+<li><button type="button" data-time="12.90"><time>0:12</time><span>Storefront and phone layout</span></button></li>
+<li><button type="button" data-time="30.83"><time>0:30</time><span>Catalog and all 14 products</span></button></li>
+<li><button type="button" data-time="66.97"><time>1:06</time><span>Product detail and availability</span></button></li>
+<li><button type="button" data-time="80.97"><time>1:20</time><span>Shopper sign-in and basket</span></button></li>
+<li><button type="button" data-time="100.37"><time>1:40</time><span>Checkout and shipping validation</span></button></li>
+<li><button type="button" data-time="122.37"><time>2:02</time><span>Payment and order outcomes</span></button></li>
+<li><button type="button" data-time="151.77"><time>2:31</time><span>Run the shop as an operator</span></button></li>
+<li><button type="button" data-time="175.77"><time>2:55</time><span>Signed webhooks and retries</span></button></li>
+<li><button type="button" data-time="195.77"><time>3:15</time><span>Native app and mobile checkout</span></button></li>
+<li><button type="button" data-time="211.77"><time>3:31</time><span>Aspire, recovery, and search</span></button></li>
+<li><button type="button" data-time="256.67"><time>4:16</time><span>Local Azure publish model</span></button></li>
+<li><button type="button" data-time="276.90"><time>4:36</time><span>How to start the course</span></button></li>
+</ol></aside>
+</main>
+<script>
+const player = document.querySelector('video');
+if (location.protocol === 'file:') {
+  const captions = new Blob(["WEBVTT\n\n1\n00:00:00.270 --> 00:00:05.450\nWelcome to eShopLab. I’m Luis Coco Enríquez.\nIn this course, you’ll build an online shop\n\n2\n00:00:05.450 --> 00:00:09.850\nfrom an empty folder. Let’s start with the\nfinished application and follow what happens\n\n3\n00:00:09.850 --> 00:00:12.420\nfrom the first product view to a shipped\norder.\n\n4\n00:00:13.220 --> 00:00:17.190\nThis is the finished Blazor storefront.\nShoppers can start on the landing page and\n\n5\n00:00:17.190 --> 00:00:20.240\njump straight into drinkware, bags, or\nstationery.\n\n6\n00:00:21.220 --> 00:00:25.830\nOn a phone, the navigation, photograph, and\ncategory links adapt to the screen. The\n\n7\n00:00:25.830 --> 00:00:30.360\nfinal visual lessons carry that same design\ninto the product and purchase screens.\n\n8\n00:00:31.153 --> 00:00:35.003\nA shopper opens the storefront to see\nproducts, images, and filters.\n\n9\n00:00:38.103 --> 00:00:42.493\nCatalog owns product descriptions, product\nimages, prices, and stock.\n\n10\n00:00:45.153 --> 00:00:50.153\nIt seeds a baseline data set, exposes list\nand detail endpoints, and provides an\n\n11\n00:00:50.153 --> 00:00:51.563\norder-time batch lookup.\n\n12\n00:00:52.353 --> 00:00:54.663\nOperators can update and retire products.\n\n13\n00:00:59.353 --> 00:01:04.603\nBehind the page, you’ll build a versioned\nCatalog API with OpenAPI documentation and a\n\n14\n00:01:04.603 --> 00:01:06.483\nbatch lookup for pricing a basket.\n\n15\n00:01:07.287 --> 00:01:10.677\nOpen Canyon Mug to switch between its studio\nand lifestyle photos.\n\n16\n00:01:14.287 --> 00:01:17.237\nOut of stock items remain visible with a\nclear status.\n\n17\n00:01:21.287 --> 00:01:25.667\nA shopper signs in through Keycloak and can\nadd products, change quantities, or remove a\n\n18\n00:01:25.667 --> 00:01:26.207\nline.\n\n19\n00:01:28.287 --> 00:01:30.657\nEach shopper has a separate basket in Redis.\n\n20\n00:01:33.287 --> 00:01:38.157\nYou’ll use gRPC and version checks so an\nedit from one browser tab can’t silently\n\n21\n00:01:38.157 --> 00:01:39.877\noverwrite a newer basket from another.\n\n22\n00:01:40.687 --> 00:01:44.607\nAt checkout the shopper enters a shipping\naddress and reviews prices calculated by the\n\n23\n00:01:44.607 --> 00:01:45.187\nserver.\n\n24\n00:01:48.687 --> 00:01:53.377\nAt checkout, Ordering validates the shopper,\nshipping details, and expected basket\n\n25\n00:01:53.377 --> 00:01:53.947\nversion.\n\n26\n00:01:55.687 --> 00:01:58.877\nAn invalid address keeps the entered details\navailable for correction.\n\n27\n00:02:02.687 --> 00:02:06.257\nYou’ll see validation, stock confirmation,\npayment, and shipment.\n\n28\n00:02:10.687 --> 00:02:14.587\nIf stock is available, Ordering asks the\npayment worker for a simulated payment\n\n29\n00:02:14.587 --> 00:02:17.267\nresult. A failed payment can release a\nreservation.\n\n30\n00:02:18.087 --> 00:02:22.467\nYou’ll also exercise a simulated decline and\ncancel a new order before validation.\n\n31\n00:02:25.087 --> 00:02:28.817\nOrder history shows the result, and the\ndetails page records how the order got\n\n32\n00:02:28.817 --> 00:02:29.217\nthere.\n\n33\n00:02:32.037 --> 00:02:37.157\nAn operator signs in separately. The Catalog\nscreen lets them create a listing, edit its\n\n34\n00:02:37.157 --> 00:02:38.647\ndetails, or retire it.\n\n35\n00:02:41.087 --> 00:02:43.887\nThe order queue shows paid orders that are\nready to ship.\n\n36\n00:02:48.087 --> 00:02:51.677\nWhen the operator marks one shipped, the\nshopper sees that change in the order\n\n37\n00:02:51.677 --> 00:02:52.367\ntimeline.\n\n38\n00:02:56.087 --> 00:02:59.917\nWebhook subscribers can choose paid or\nshipped events and register more than one\n\n39\n00:02:59.917 --> 00:03:04.577\nreceiver. The app signs each callback, and\neach receiver tracks duplicates.\n\n40\n00:03:06.087 --> 00:03:10.007\nHere the primary receiver accepted the\npayment event. The secondary returned a\n\n41\n00:03:10.007 --> 00:03:14.877\nservice error and retried independently, so\nyou can see both results for the same order.\n\n42\n00:03:16.087 --> 00:03:19.747\nThe optional .NET MAUI lessons start with a\nnative catalog.\n\n43\n00:03:23.087 --> 00:03:27.987\nLater, you’ll add browser based device sign\nin, basket editing, checkout, and order\n\n44\n00:03:27.987 --> 00:03:30.127\nhistory through an authenticated mobile\ngateway.\n\n45\n00:03:32.087 --> 00:03:36.187\nAspire starts the application projects and\nDocker dependencies on your machine.\n\n46\n00:03:36.467 --> 00:03:42.177\nPostgreSQL stores the catalog, orders, and\nwebhook history. Redis stores baskets, and\n\n47\n00:03:42.177 --> 00:03:46.827\nRabbitMQ moves events between Orders,\nCatalog inventory, Payment, Basket, and\n\n48\n00:03:46.827 --> 00:03:47.577\nWebhooks.\n\n49\n00:03:48.337 --> 00:03:53.067\nUse the Aspire dashboard to inspect resource\nhealth and trace a storefront call through\n\n50\n00:03:53.067 --> 00:03:54.007\nthe APIs.\n\n51\n00:03:55.387 --> 00:03:59.327\nYou’ll prove that the shop can recover after\na restart and replay a message without\n\n52\n00:03:59.327 --> 00:04:03.657\nreserving stock twice. Unit tests cover the\norder rules, and Playwright walks through\n\n53\n00:04:03.657 --> 00:04:04.607\nthe real checkout.\n\n54\n00:04:05.420 --> 00:04:09.580\nAn optional search slice adds a product\nsearch route to Catalog. Its fixture\n\n55\n00:04:09.580 --> 00:04:13.770\nprovider maps a small vocabulary to\npredictable seeded products. You can try\n\n56\n00:04:13.770 --> 00:04:16.210\ncoffee and inspect the resulting product\nmatch.\n\n57\n00:04:16.937 --> 00:04:21.227\nThe Azure lessons start with a small publish\nexercise and then generate the full\n\n58\n00:04:21.227 --> 00:04:26.227\nContainer Apps model. You’ll inspect which\nendpoints are public, how internal services\n\n59\n00:04:26.227 --> 00:04:30.567\nconnect, and where database and broker\nparameters are supplied. This is the local\n\n60\n00:04:30.567 --> 00:04:35.167\npublish verification. Deploying a live\nenvironment is an optional exercise with its\n\n61\n00:04:35.167 --> 00:04:36.407\nown prerequisites.\n\n62\n00:04:37.220 --> 00:04:41.260\nYou’ll build this in order. Start with the\nWindows toolchain and a small Aspire\n\n63\n00:04:41.260 --> 00:04:47.360\nAppHost. Add the data services, catalog,\nsign in, basket, and order workflow. Then\n\n64\n00:04:47.360 --> 00:04:51.640\nconnect the storefront and try the\noperations, mobile, deployment, and visual\n\n65\n00:04:51.640 --> 00:04:56.640\ndesign extensions. Each checkpoint gives you\ncode and checks you can run as you go. Let’s\n\n66\n00:04:56.640 --> 00:04:57.440\nget started.\n\n"], {type: 'text/vtt'});
+  player.querySelector('track').src = URL.createObjectURL(captions);
+}
+document.querySelectorAll('button[data-time]').forEach(button => {
+  button.addEventListener('click', () => {
+    player.currentTime = Number(button.dataset.time);
+    player.play().catch(() => {});
+  });
+});
+</script>
+</body>
+</html>

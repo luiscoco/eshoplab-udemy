@@ -1,0 +1,315 @@
+WEBVTT
+
+1
+00:00:00.270 --> 00:00:05.450
+Welcome to eShopLab. I’m Luis Coco Enríquez.
+In this course, you’ll build an online shop
+
+2
+00:00:05.450 --> 00:00:09.850
+from an empty folder. Let’s start with the
+finished application and follow what happens
+
+3
+00:00:09.850 --> 00:00:12.420
+from the first product view to a shipped
+order.
+
+4
+00:00:13.220 --> 00:00:17.190
+This is the finished Blazor storefront.
+Shoppers can start on the landing page and
+
+5
+00:00:17.190 --> 00:00:20.240
+jump straight into drinkware, bags, or
+stationery.
+
+6
+00:00:21.220 --> 00:00:25.830
+On a phone, the navigation, photograph, and
+category links adapt to the screen. The
+
+7
+00:00:25.830 --> 00:00:30.360
+final visual lessons carry that same design
+into the product and purchase screens.
+
+8
+00:00:31.153 --> 00:00:35.003
+A shopper opens the storefront to see
+products, images, and filters.
+
+9
+00:00:38.103 --> 00:00:42.493
+Catalog owns product descriptions, product
+images, prices, and stock.
+
+10
+00:00:45.153 --> 00:00:50.153
+It seeds a baseline data set, exposes list
+and detail endpoints, and provides an
+
+11
+00:00:50.153 --> 00:00:51.563
+order-time batch lookup.
+
+12
+00:00:52.353 --> 00:00:54.663
+Operators can update and retire products.
+
+13
+00:00:59.353 --> 00:01:04.603
+Behind the page, you’ll build a versioned
+Catalog API with OpenAPI documentation and a
+
+14
+00:01:04.603 --> 00:01:06.483
+batch lookup for pricing a basket.
+
+15
+00:01:07.287 --> 00:01:10.677
+Open Canyon Mug to switch between its studio
+and lifestyle photos.
+
+16
+00:01:14.287 --> 00:01:17.237
+Out of stock items remain visible with a
+clear status.
+
+17
+00:01:21.287 --> 00:01:25.667
+A shopper signs in through Keycloak and can
+add products, change quantities, or remove a
+
+18
+00:01:25.667 --> 00:01:26.207
+line.
+
+19
+00:01:28.287 --> 00:01:30.657
+Each shopper has a separate basket in Redis.
+
+20
+00:01:33.287 --> 00:01:38.157
+You’ll use gRPC and version checks so an
+edit from one browser tab can’t silently
+
+21
+00:01:38.157 --> 00:01:39.877
+overwrite a newer basket from another.
+
+22
+00:01:40.687 --> 00:01:44.607
+At checkout the shopper enters a shipping
+address and reviews prices calculated by the
+
+23
+00:01:44.607 --> 00:01:45.187
+server.
+
+24
+00:01:48.687 --> 00:01:53.377
+At checkout, Ordering validates the shopper,
+shipping details, and expected basket
+
+25
+00:01:53.377 --> 00:01:53.947
+version.
+
+26
+00:01:55.687 --> 00:01:58.877
+An invalid address keeps the entered details
+available for correction.
+
+27
+00:02:02.687 --> 00:02:06.257
+You’ll see validation, stock confirmation,
+payment, and shipment.
+
+28
+00:02:10.687 --> 00:02:14.587
+If stock is available, Ordering asks the
+payment worker for a simulated payment
+
+29
+00:02:14.587 --> 00:02:17.267
+result. A failed payment can release a
+reservation.
+
+30
+00:02:18.087 --> 00:02:22.467
+You’ll also exercise a simulated decline and
+cancel a new order before validation.
+
+31
+00:02:25.087 --> 00:02:28.817
+Order history shows the result, and the
+details page records how the order got
+
+32
+00:02:28.817 --> 00:02:29.217
+there.
+
+33
+00:02:32.037 --> 00:02:37.157
+An operator signs in separately. The Catalog
+screen lets them create a listing, edit its
+
+34
+00:02:37.157 --> 00:02:38.647
+details, or retire it.
+
+35
+00:02:41.087 --> 00:02:43.887
+The order queue shows paid orders that are
+ready to ship.
+
+36
+00:02:48.087 --> 00:02:51.677
+When the operator marks one shipped, the
+shopper sees that change in the order
+
+37
+00:02:51.677 --> 00:02:52.367
+timeline.
+
+38
+00:02:56.087 --> 00:02:59.917
+Webhook subscribers can choose paid or
+shipped events and register more than one
+
+39
+00:02:59.917 --> 00:03:04.577
+receiver. The app signs each callback, and
+each receiver tracks duplicates.
+
+40
+00:03:06.087 --> 00:03:10.007
+Here the primary receiver accepted the
+payment event. The secondary returned a
+
+41
+00:03:10.007 --> 00:03:14.877
+service error and retried independently, so
+you can see both results for the same order.
+
+42
+00:03:16.087 --> 00:03:19.747
+The optional .NET MAUI lessons start with a
+native catalog.
+
+43
+00:03:23.087 --> 00:03:27.987
+Later, you’ll add browser based device sign
+in, basket editing, checkout, and order
+
+44
+00:03:27.987 --> 00:03:30.127
+history through an authenticated mobile
+gateway.
+
+45
+00:03:32.087 --> 00:03:36.187
+Aspire starts the application projects and
+Docker dependencies on your machine.
+
+46
+00:03:36.467 --> 00:03:42.177
+PostgreSQL stores the catalog, orders, and
+webhook history. Redis stores baskets, and
+
+47
+00:03:42.177 --> 00:03:46.827
+RabbitMQ moves events between Orders,
+Catalog inventory, Payment, Basket, and
+
+48
+00:03:46.827 --> 00:03:47.577
+Webhooks.
+
+49
+00:03:48.337 --> 00:03:53.067
+Use the Aspire dashboard to inspect resource
+health and trace a storefront call through
+
+50
+00:03:53.067 --> 00:03:54.007
+the APIs.
+
+51
+00:03:55.387 --> 00:03:59.327
+You’ll prove that the shop can recover after
+a restart and replay a message without
+
+52
+00:03:59.327 --> 00:04:03.657
+reserving stock twice. Unit tests cover the
+order rules, and Playwright walks through
+
+53
+00:04:03.657 --> 00:04:04.607
+the real checkout.
+
+54
+00:04:05.420 --> 00:04:09.580
+An optional search slice adds a product
+search route to Catalog. Its fixture
+
+55
+00:04:09.580 --> 00:04:13.770
+provider maps a small vocabulary to
+predictable seeded products. You can try
+
+56
+00:04:13.770 --> 00:04:16.210
+coffee and inspect the resulting product
+match.
+
+57
+00:04:16.937 --> 00:04:21.227
+The Azure lessons start with a small publish
+exercise and then generate the full
+
+58
+00:04:21.227 --> 00:04:26.227
+Container Apps model. You’ll inspect which
+endpoints are public, how internal services
+
+59
+00:04:26.227 --> 00:04:30.567
+connect, and where database and broker
+parameters are supplied. This is the local
+
+60
+00:04:30.567 --> 00:04:35.167
+publish verification. Deploying a live
+environment is an optional exercise with its
+
+61
+00:04:35.167 --> 00:04:36.407
+own prerequisites.
+
+62
+00:04:37.220 --> 00:04:41.260
+You’ll build this in order. Start with the
+Windows toolchain and a small Aspire
+
+63
+00:04:41.260 --> 00:04:47.360
+AppHost. Add the data services, catalog,
+sign in, basket, and order workflow. Then
+
+64
+00:04:47.360 --> 00:04:51.640
+connect the storefront and try the
+operations, mobile, deployment, and visual
+
+65
+00:04:51.640 --> 00:04:56.640
+design extensions. Each checkpoint gives you
+code and checks you can run as you go. Let’s
+
+66
+00:04:56.640 --> 00:04:57.440
+get started.
