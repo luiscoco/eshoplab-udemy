@@ -1,23 +1,25 @@
-# Publish the full shop deployment model
+# Build the storefront landing page
 
-Describe the complete shop for Azure Container Apps and verify the generated deployment artifacts.
+Give shoppers a clear entry point with original photography and responsive navigation.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/29-webhook-destinations)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/30-full-azure-model) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/30-01-details.md) for the manual exercise.
+Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/31-01-details.md) for the manual exercise.
 
 ```powershell
-dotnet build infra/Shop.AzureFull/Shop.AzureFull.csproj
-aspire publish --apphost infra/Shop.AzureFull/Shop.AzureFull.csproj
-  --output-path artifacts/azure-full
+npm ci
+npx playwright install chromium
+npm run test:browser:local
 ```
 
 ## What to look for
 
-The local publish output describes the storefront, identity, catalog, orders, payment, basket, gateway, and webhook processes with explicit public and internal endpoints.
+The landing page loads the hero and sends each category link to matching products.
 
-![Verified checkpoint output](docs/screenshots/reference-30-01.png)
+![Desktop storefront](docs/screenshots/visual-31-01.png)
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/30-01.md) to reproduce this implementation from the previous branch.
+![Storefront at 390 pixels](docs/screenshots/visual-31-01-detail.png)
+
+Open the [full coding-agent prompt and verification guide](docs/lessons/31-01.md) to reproduce this implementation from the previous branch.

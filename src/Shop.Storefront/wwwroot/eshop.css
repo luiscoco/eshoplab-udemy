@@ -1,4 +1,13 @@
-:root { color-scheme: light; --paper: #f7f5ef; --ink: #14332f; --muted: #43564e; --green: #245c4a; --line: #d7dad0; }
+:root {
+    color-scheme: light;
+    --paper: #f7f5ef;
+    --surface: #fffdfa;
+    --ink: #152c25;
+    --muted: #485a51;
+    --green: #265742;
+    --line: #d7dad0;
+    --amber: #ebbd84;
+}
 *, *::before, *::after { box-sizing: border-box; }
 body { background: var(--paper); color: var(--ink); margin: 0; font: 16px/1.5 system-ui, sans-serif; }
 a { color: var(--green); text-underline-offset: .16em; }
@@ -7,11 +16,24 @@ button, input, select { font: inherit; }
 main :focus:not(:focus-visible) { outline: none; }
 .shop-skip { position: absolute; transform: translateY(-180%); background: white; padding: 1rem; z-index: 4; }
 .shop-skip:focus { transform: none; }
-.shop-navigation, body.shop-page > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.15rem max(1.25rem,calc((100vw - 1300px)/2)); background: #153b34; color: white; }
-.shop-navigation nav, body.shop-page header nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
-.shop-navigation a, body.shop-page header a { color: white; }
-.shop-brand { font-size: 1.3rem; font-weight: 750; text-decoration: none; }
+.shop-navigation { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem max(1.25rem,calc((100vw - 1230px)/2)); background: var(--ink); color: white; }
+.shop-navigation nav { display: flex; flex-wrap: wrap; gap: .15rem 1.25rem; }
+.shop-navigation a { color: white; }
+.shop-navigation nav a { display: inline-flex; min-height: 44px; align-items: center; text-decoration-color: transparent; }
+.shop-navigation nav a:hover, .shop-navigation nav a:focus-visible { text-decoration-color: currentColor; }
+.shop-brand { font: 700 1.75rem/1 Georgia, serif; text-decoration: none; white-space: nowrap; }
+.shop-brand span { color: var(--amber); }
 .shop-main, body.shop-page > main { width: min(100% - 2.5rem, 1230px); margin: 0 auto; padding: 2rem 0 4rem; }
+.shop-hero { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); background: #e7e9dd; overflow: hidden; border-radius: .65rem; }
+.shop-hero-copy { align-self: center; padding: clamp(2rem,4vw,4rem); }
+.shop-hero h1 { margin: 0; font: 600 clamp(2.5rem,5.3vw,5rem)/1.02 Georgia, serif; letter-spacing: -.035em; }
+.shop-hero p { color: var(--muted); font-size: 1.08rem; margin-block: 1.25rem; max-width: 36ch; }
+.shop-hero img { display: block; width: 100%; height: 100%; min-height: 21rem; object-fit: cover; object-position: 64% center; }
+.shop-collections { padding-top: clamp(1.5rem,4vw,3rem); }
+.shop-collections h2 { font: 600 1.65rem/1.2 Georgia, serif; margin: 0 0 .85rem; }
+.shop-collections ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
+.shop-collections a { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 56px; padding: .8rem 1rem; border: 1px solid var(--line); background: var(--surface); border-radius: .45rem; font-weight: 650; text-decoration: none; }
+.shop-collections a:hover { border-color: var(--green); }
 .shop-heading { padding: clamp(1.25rem,4vw,3rem) 0 2rem; }
 .shop-heading h1, .shop-detail h1 { margin: 0 0 .45rem; font: 600 clamp(2.4rem,5vw,4.2rem)/1.07 Georgia, serif; }
 .shop-heading p, .shop-count { color: var(--muted); }
@@ -35,9 +57,11 @@ body.shop-page input[type=checkbox] { display: inline-block; }
 .shop-line { border-top: 1px solid var(--line); padding-block: .9rem; }
 
 @media (max-width: 700px) {
-    .shop-navigation, body.shop-page > header { align-items: flex-start; }
-    .shop-navigation nav, body.shop-page header nav { gap: .55rem .85rem; }
-    .shop-navigation nav a, body.shop-page header nav a { min-height: 44px; display: inline-flex; align-items: center; }
+    .shop-navigation { display: block; gap: 0; padding-block: .85rem .3rem; }
+    .shop-navigation nav { gap: 0 1rem; margin-top: .25rem; }
+    .shop-hero { grid-template-columns: 1fr; }
+    .shop-hero img { min-height: 0; height: auto; aspect-ratio: 1.5; }
+    .shop-collections ul { grid-template-columns: 1fr; gap: .5rem; }
     .shop-detail { grid-template-columns: 1fr; }
     .shop-main, body.shop-page > main { padding-top: 1.25rem; }
     body.shop-page article { padding: 1rem; }

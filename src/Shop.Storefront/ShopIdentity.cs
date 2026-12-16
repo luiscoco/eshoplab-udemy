@@ -86,8 +86,9 @@ internal static class ShopIdentity
           <link rel="stylesheet" href="/eshop.css">
         </head>
         <body class="shop-page">
-          <header><a class="shop-brand" href="/products">eShopLab</a><nav aria-label="Shop"><a href="/account">Account</a> <a href="/basket">Basket</a> <a href="/orders">Orders</a></nav></header>
-          <main><article>{body}</article></main>
+          <a class="shop-skip" href="#shop-main">Skip to content</a>
+          <header class="shop-navigation"><a class="shop-brand" href="/">eShopLab<span aria-hidden="true">.</span></a><nav aria-label="Shop"><a href="/products">Catalog</a> <a href="/account">Account</a> <a href="/basket">Basket</a> <a href="/orders">Orders</a></nav></header>
+          <main id="shop-main"><article>{body}</article></main>
         </body>
         </html>
         """, "text/html; charset=utf-8");

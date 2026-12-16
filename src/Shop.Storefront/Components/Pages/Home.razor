@@ -1,11 +1,21 @@
 @page "/"
 <PageTitle>eShopLab</PageTitle>
 
-<main style="max-width: 860px; padding: 80px 48px; margin: auto;">
-    <h1>Welcome to eShopLab</h1>
-    <p>The first Storefront resource is running through Aspire.</p>
-</main>
+<section class="shop-hero" aria-labelledby="shop-welcome">
+    <div class="shop-hero-copy">
+        <h1 id="shop-welcome">Everyday gear for time outside.</h1>
+        <p>Find drinkware, bags, and stationery for the trail and the everyday.</p>
+        <a class="shop-action" href="/products">Shop the catalog</a>
+    </div>
+    <img src="/images/lakeside-gear.webp" width="1536" height="1024" fetchpriority="high"
+         alt="Canvas daypack, stainless flask, and ceramic mug beside a wooded lake." />
+</section>
 
-<p><a href="/account">Sign in to your account</a></p>
-
-<p><a href="/products">Browse the catalog</a></p>
+<section class="shop-collections" aria-labelledby="shop-collections-heading">
+    <h2 id="shop-collections-heading">Shop by category</h2>
+    <ul>
+        <li><a href="/products?category=Drinkware">Drinkware <span aria-hidden="true">↗</span></a></li>
+        <li><a href="/products?category=Carry">Carry <span aria-hidden="true">↗</span></a></li>
+        <li><a href="/products?category=Stationery">Stationery <span aria-hidden="true">↗</span></a></li>
+    </ul>
+</section>
