@@ -26,6 +26,9 @@ jobs:
           - step/28-mobile-shopping
           - step/29-webhook-destinations
           - step/30-full-azure-model
+          - step/31-storefront-home
+          - step/32-catalog-visuals
+          - step/33-checkout-ui
     steps:
       - uses: actions/checkout@v5
         with:

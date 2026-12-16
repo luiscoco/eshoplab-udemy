@@ -89,6 +89,18 @@ Continue after checkpoint 25 with Catalog management, durable order validation, 
 
 [Architecture extension checks](https://github.com/luiscoco/eshoplab-udemy/actions/workflows/validate-architecture-extension.yml) runs the recovery and browser tests separately for every extension branch.
 
+## Storefront and visual design
+
+Continue after checkpoint 30 to build a photo-led storefront, improve product browsing, and carry the visual design through checkout and order history.
+
+| Checkpoint | Lesson |
+|---|---|
+| [31-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/31-storefront-home) | Build the storefront landing page |
+| [32-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals) | Improve product browsing and imagery |
+| [33-01](https://github.com/luiscoco/eshoplab-udemy/tree/step/33-checkout-ui) | Unify basket checkout and order screens |
+
+[Run the redesigned storefront](https://github.com/luiscoco/eshoplab-udemy/tree/step/33-checkout-ui) from the final visual checkpoint.
+
 ## How the local shop fits together
 
 ```mermaid
