@@ -68,6 +68,176 @@
         "contentType": "image/png",
         "sha256": "baba272af173c5241635db6017f618ca85fbbb1817c11816f956e312457c3327"
       }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0105",
+      "sku": "CL-ESP-090",
+      "name": "Espresso Cup",
+      "brand": "Canyon",
+      "category": "Drinkware",
+      "description": "A 90 ml cobalt-glazed stoneware espresso cup with an unglazed foot and a small rounded handle.",
+      "priceMinor": 990,
+      "currency": "EUR",
+      "availableQuantity": 45,
+      "image": {
+        "fileName": "canyon-espresso-cup.png",
+        "altText": "Cobalt-blue stoneware espresso cup with a beige foot and rounded handle.",
+        "contentType": "image/png",
+        "sha256": "d3a0def0bb15608f197ef4758b8c0bbd09816b47f0e5e371fd7f6c02c94a3511"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0106",
+      "sku": "CL-CARAFE-1000",
+      "name": "Glass Carafe",
+      "brand": "Canyon",
+      "category": "Drinkware",
+      "description": "A 1 litre fluted glass carafe with a narrow neck and a natural cork stopper.",
+      "priceMinor": 2490,
+      "currency": "EUR",
+      "availableQuantity": 24,
+      "image": {
+        "fileName": "canyon-glass-carafe.png",
+        "altText": "Clear fluted glass carafe with a round cork stopper.",
+        "contentType": "image/png",
+        "sha256": "a573f85637d809ff8fd60f4ed4da5dff254abd2f80cd37cf34d744c6bdc36812"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0107",
+      "sku": "TR-TUMBLER-350",
+      "name": "Camp Tumbler",
+      "brand": "Trail",
+      "category": "Drinkware",
+      "description": "A 350 ml insulated tumbler with a terracotta powder-coated finish and a black sipping lid.",
+      "priceMinor": 1990,
+      "currency": "EUR",
+      "availableQuantity": 36,
+      "image": {
+        "fileName": "trail-camp-tumbler.png",
+        "altText": "Terracotta-orange camp tumbler with a black sipping lid.",
+        "contentType": "image/png",
+        "sha256": "02ccc717d4dc947d284717485e0b4f46ec55b5c9b61ed2e781152acfa44d45e9"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0108",
+      "sku": "TR-BOTTLE-600",
+      "name": "Summit Bottle",
+      "brand": "Trail",
+      "category": "Drinkware",
+      "description": "A 600 ml slim stainless steel bottle in slate blue with a brushed metal twist cap.",
+      "priceMinor": 2290,
+      "currency": "EUR",
+      "availableQuantity": 28,
+      "image": {
+        "fileName": "trail-summit-bottle.png",
+        "altText": "Slate-blue stainless steel bottle with a brushed metal cap.",
+        "contentType": "image/png",
+        "sha256": "44587cd896365c9d66b545b02d79759729dfbbf85db4161947f5402bae28c0be"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0109",
+      "sku": "TR-SLING",
+      "name": "Ridge Sling",
+      "brand": "Trail",
+      "category": "Carry",
+      "description": "A compact charcoal ripstop crossbody bag with an adjustable woven strap and matte black buckle.",
+      "priceMinor": 3490,
+      "currency": "EUR",
+      "availableQuantity": 18,
+      "image": {
+        "fileName": "trail-ridge-sling.png",
+        "altText": "Charcoal crossbody sling bag with an adjustable black strap and buckle.",
+        "contentType": "image/png",
+        "sha256": "dc80c480f0670e2177bf38097cf1316af843bf2c70f06283defca45b0a06d8f3"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0110",
+      "sku": "TR-TOTE",
+      "name": "Market Tote",
+      "brand": "Trail",
+      "category": "Carry",
+      "description": "An unbleached canvas tote with navy woven handles and a flat gusseted base.",
+      "priceMinor": 1690,
+      "currency": "EUR",
+      "availableQuantity": 32,
+      "image": {
+        "fileName": "trail-market-tote.png",
+        "altText": "Cream canvas tote with two navy handles.",
+        "contentType": "image/png",
+        "sha256": "14ffe9468727c41c3ef177569ad6510e2633694cd2d046f4b93516e6ea619926"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0111",
+      "sku": "TR-POUCH",
+      "name": "Field Pouch",
+      "brand": "Trail",
+      "category": "Carry",
+      "description": "A sage-green canvas pouch with a rust-orange zip pull for keeping small essentials together.",
+      "priceMinor": 1190,
+      "currency": "EUR",
+      "availableQuantity": 25,
+      "image": {
+        "fileName": "trail-field-pouch.png",
+        "altText": "Sage-green canvas pouch with an orange zipper pull.",
+        "contentType": "image/png",
+        "sha256": "ae0739ab5ed70e16c99a62c492b246b97a7758a982aa11501b5daeff10e33f24"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0112",
+      "sku": "CL-NOTE-A5",
+      "name": "Grid Notebook",
+      "brand": "Canyon",
+      "category": "Stationery",
+      "description": "An A5 notebook with a navy grid-patterned cover and a matching elastic closure.",
+      "priceMinor": 1090,
+      "currency": "EUR",
+      "availableQuantity": 50,
+      "image": {
+        "fileName": "canyon-grid-notebook.png",
+        "altText": "Closed navy notebook with a pale blue grid on the cover and a navy elastic band.",
+        "contentType": "image/png",
+        "sha256": "bfaecead006fea22ea31eaaeab3e8536257c84b27515aa6fa2fe452685150b7a"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0113",
+      "sku": "CL-BOOKMARK",
+      "name": "Brass Bookmark",
+      "brand": "Canyon",
+      "category": "Stationery",
+      "description": "A slim brushed brass bookmark with rounded corners and a rust-red cotton tassel.",
+      "priceMinor": 750,
+      "currency": "EUR",
+      "availableQuantity": 42,
+      "image": {
+        "fileName": "canyon-brass-bookmark.png",
+        "altText": "Rounded brass bookmark with a rust-red tassel.",
+        "contentType": "image/png",
+        "sha256": "121d708ea7d520cebcffe09d7b79f47a52cab7e26737c72b14a0fd7a112b9eb7"
+      }
+    },
+    {
+      "id": "6f83c410-5c95-47fb-8dcb-26d584ff0114",
+      "sku": "CL-PENCIL-ROLL",
+      "name": "Pencil Roll",
+      "brand": "Canyon",
+      "category": "Stationery",
+      "description": "A rust-colored canvas roll with five wooden graphite pencils in stitched slots and a cloth tie.",
+      "priceMinor": 1890,
+      "currency": "EUR",
+      "availableQuantity": 20,
+      "image": {
+        "fileName": "canyon-pencil-roll.png",
+        "altText": "Open rust-colored canvas roll holding five wooden pencils.",
+        "contentType": "image/png",
+        "sha256": "e10b95ba9d61222313dd94ddcd08d22ed243681ab7e80e359fcd8acddabd5591"
+      }
     }
   ]
 }

@@ -24,9 +24,17 @@ public sealed class MainPage : ContentPage
         AddAccountActions();
         try
         {
-            var result = await session.Catalog<CatalogPage>("/api/v1/products?pageSize=12");
-            catalog = result.Items;
-            Heading($"{result.Total} products", 18);
+            const int pageSize = 12;
+            var items = new List<Item>();
+            for (var page = 1; ; page++)
+            {
+                var result = await session.Catalog<CatalogPage>($"/api/v1/products?page={page}&pageSize={pageSize}");
+                items.AddRange(result.Items);
+                if (result.Items.Length < pageSize || (long)page * pageSize >= result.Total)
+                    break;
+            }
+            catalog = [.. items];
+            Heading($"{catalog.Length} products", 18);
             foreach (var item in catalog)
                 panel.Children.Add(Action($"{item.Name} · {Money(item.PriceMinor, item.Currency)}", () => ShowDetails(item.Id)));
         }

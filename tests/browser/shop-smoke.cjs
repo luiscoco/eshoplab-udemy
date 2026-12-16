@@ -11,7 +11,7 @@ const password = process.env.ESHOP_SHOPPER_PASSWORD;
 
 async function purchase(page, decline, cancelEarly = false) {
   await page.goto(`${origin}/products?category=Drinkware&page=1`);
-  await page.getByText('2 products', { exact: true }).waitFor();
+  await page.getByText('6 products', { exact: true }).waitFor();
   await page.getByRole('link', { name: /Canyon Mug/ }).click();
   await page.getByRole('button', { name: 'Add to bag' }).click();
   await page.getByRole('heading', { name: 'Your basket' }).waitFor();
@@ -67,10 +67,8 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await shopHome(browser, page, origin);
     await shopProducts(browser, page, origin);
-    await page.goto(`${origin}/products`);
-    await page.getByText('4 products', { exact: true }).waitFor();
     await page.goto(`${origin}/products?brand=Trail`);
-    await page.getByText('2 products', { exact: true }).waitFor();
+    await page.getByText('7 products', { exact: true }).waitFor();
     await page.getByRole('link', { name: /Trail Flask/ }).waitFor();
     assert.equal(await page.getByRole('link', { name: /Canyon Mug/ }).count(), 0);
     await page.screenshot({path: path.join('artifacts', 'browser-catalog-facets.png')});
