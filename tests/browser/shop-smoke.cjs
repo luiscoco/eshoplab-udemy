@@ -4,7 +4,7 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { chromium } = require('playwright');
 const { mobileShopping } = require('./shop-mobile.cjs');
-const { shopHome } = require('./shop-visual.cjs');
+const { shopHome, shopProducts } = require('./shop-visual.cjs');
 
 const origin = process.env.ESHOP_STOREFRONT_URL || 'http://localhost:5180';
 const password = process.env.ESHOP_SHOPPER_PASSWORD;
@@ -43,6 +43,7 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await shopHome(browser, page, origin);
+    await shopProducts(browser, page, origin);
     await page.goto(`${origin}/products`);
     await page.getByText('4 products', { exact: true }).waitFor();
     await page.goto(`${origin}/products?brand=Trail`);

@@ -30,4 +30,32 @@ async function shopHome(browser, desktop, origin) {
   }
 }
 
-module.exports = { assertFitsViewport, shopHome };
+async function shopProducts(browser, desktop, origin) {
+  await desktop.goto(origin + '/products');
+  await desktop.getByText('4 products', { exact: true }).waitFor();
+  await desktop.locator('.shop-card img').first().waitFor();
+  await desktop.locator('.shop-card img').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+  await desktop.screenshot({path: path.join('artifacts', 'visual-catalog.png')});
+  await desktop.getByRole('link', { name: /Canyon Mug/ }).click();
+  await desktop.getByRole('link', { name: 'Lifestyle view' }).click();
+  await desktop.waitForURL(url => url.searchParams.get('view') === 'lifestyle');
+  await desktop.locator('.shop-image-options [aria-current="true"]').filter({ hasText: 'Lifestyle view' }).waitFor();
+  await desktop.getByRole('img', { name: /Speckled Canyon Mug on a wooden table/ }).evaluate(image => image.decode());
+  await desktop.screenshot({path: path.join('artifacts', 'visual-product.png')});
+
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await mobile.goto(origin + '/products?category=Carry&brand=Canyon');
+    await mobile.getByRole('heading', { name: 'No matching products' }).waitFor();
+    await mobile.getByRole('link', { name: 'Clear filters' }).click();
+    await assertFitsViewport(mobile);
+    await mobile.getByRole('link', { name: /Paper Desk Kit/ }).click();
+    await mobile.getByText('Out of stock').waitFor();
+    assert.equal(await mobile.getByRole('button', { name: 'Add to bag' }).count(), 0);
+    await assertFitsViewport(mobile);
+  } finally {
+    await mobile.close();
+  }
+}
+
+module.exports = { assertFitsViewport, shopHome, shopProducts };

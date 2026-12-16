@@ -1,12 +1,12 @@
-# Build the storefront landing page
+# Improve product browsing and imagery
 
-Give shoppers a clear entry point with original photography and responsive navigation.
+Make products easier to compare with consistent card photography, visible filters, and a detail gallery.
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/30-full-azure-model) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/31-storefront-home) · [Next checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/33-checkout-ui)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/31-01-details.md) for the manual exercise.
+Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/32-01-details.md) for the manual exercise.
 
 ```powershell
 npm ci
@@ -16,10 +16,10 @@ npm run test:browser:local
 
 ## What to look for
 
-The landing page loads the hero and sends each category link to matching products.
+Brand and category filters still compose. The Canyon Mug offers a studio view and a lifestyle view.
 
-![Desktop storefront](docs/screenshots/visual-31-01.png)
+![Canyon Mug lifestyle view](docs/screenshots/visual-32-01.png)
 
-![Storefront at 390 pixels](docs/screenshots/visual-31-01-detail.png)
+![Catalog filters and product cards](docs/screenshots/visual-32-01-detail.png)
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/31-01.md) to reproduce this implementation from the previous branch.
+Open the [full coding-agent prompt and verification guide](docs/lessons/32-01.md) to reproduce this implementation from the previous branch.

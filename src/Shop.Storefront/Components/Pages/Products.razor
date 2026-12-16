@@ -6,7 +6,6 @@
 
 <header class="shop-heading">
     <h1>Shop the catalog</h1>
-    <p>Everyday essentials from the eShopLab starter catalog.</p>
 </header>
 
 @if (listing is null)
@@ -15,47 +14,69 @@
 }
 else
 {
-    <nav class="shop-filters" aria-label="Product categories">
-        <a aria-current="@(Category is null ? "page" : null)" href="@PageLink(null, 1, Brand)">All products</a>
-        @foreach (var category in listing.Types)
-        {
-            <a aria-current="@(Category == category.Name ? "page" : null)" href="@PageLink(category.Name, 1, Brand)">@category.Name (@category.Count)</a>
-        }
-    </nav>
-    <nav class="shop-filters" aria-label="Product brands">
-        <a aria-current="@(Brand is null ? "page" : null)" href="@PageLink(Category, 1, null)">All brands</a>
-        @foreach (var brand in listing.Brands)
-        {
-            <a aria-current="@(Brand == brand.Name ? "page" : null)" href="@PageLink(Category, 1, brand.Name)">@brand.Name (@brand.Count)</a>
-        }
-    </nav>
-    <p class="shop-count">@listing.Total @(listing.Total == 1 ? "product" : "products")</p>
-    <div class="shop-grid">
-        @foreach (var item in listing.Items)
-        {
-            <article class="shop-card">
-                <a href="@($"/products/{item.Id}")">
-                    @if (item.ImageUrl is not null)
-                    {
-                        <img src="@($"/product-images/{item.Id}")" alt="@item.AltText" width="450" height="320" />
-                    }
-                    <h2>@item.Name</h2>
-                </a>
-                <p>@ShopCatalogClient.Price(item.PriceMinor, item.Currency)</p>
-                @if (item.AvailableQuantity == 0)
-                {
-                    <p class="shop-unavailable">Out of stock</p>
-                }
-            </article>
-        }
-    </div>
-    @if (listing.Page > 1 || listing.Page * listing.PageSize < listing.Total)
-    {
-        <nav class="shop-filters" aria-label="Catalog pages">
-            @if (listing.Page > 1) { <a href="@PageLink(Category, listing.Page - 1, Brand)">Previous page</a> }
-            @if (listing.Page * listing.PageSize < listing.Total) { <a href="@PageLink(Category, listing.Page + 1, Brand)">Next page</a> }
+    <div class="shop-catalog">
+        <aside class="shop-catalog-facets" aria-labelledby="filter-heading">
+        <h2 id="filter-heading">Filter products</h2>
+        <h3>Category</h3>
+        <nav class="shop-filters" aria-label="Product categories">
+            <a aria-current="@(string.IsNullOrWhiteSpace(Category) ? "page" : null)" href="@PageLink(null, 1, Brand)">All products</a>
+            @foreach (var category in listing.Types)
+            {
+                <a aria-current="@(Category == category.Name ? "page" : null)" href="@PageLink(category.Name, 1, Brand)">@category.Name (@category.Count)</a>
+            }
         </nav>
-    }
+        <h3>Brand</h3>
+        <nav class="shop-filters" aria-label="Product brands">
+            <a aria-current="@(string.IsNullOrWhiteSpace(Brand) ? "page" : null)" href="@PageLink(Category, 1, null)">All brands</a>
+            @foreach (var brand in listing.Brands)
+            {
+                <a aria-current="@(Brand == brand.Name ? "page" : null)" href="@PageLink(Category, 1, brand.Name)">@brand.Name (@brand.Count)</a>
+            }
+        </nav>
+        </aside>
+        <section aria-label="Catalog results">
+        <p class="shop-count">@listing.Total @(listing.Total == 1 ? "product" : "products")</p>
+        @if (listing.Items.Length == 0)
+        {
+            <div class="shop-empty">
+                <h2>@(listing.Total == 0 ? "No matching products" : "No products on this page")</h2>
+                <a href="/products">Clear filters</a>
+            </div>
+        }
+        <div class="shop-grid">
+            @foreach (var item in listing.Items)
+            {
+                <article class="shop-card">
+                    <a href="@($"/products/{item.Id}")">
+                        @if (item.ImageUrl is not null)
+                        {
+                            <img src="@($"/product-images/{item.Id}")" alt="@item.AltText"
+                                 width="450" height="450" loading="lazy" decoding="async" />
+                        }
+                        else
+                        {
+                            <div class="shop-card-placeholder">Image unavailable</div>
+                        }
+                        <p class="shop-card-brand">@(item.Brand ?? item.Category)</p>
+                        <h2>@item.Name</h2>
+                    </a>
+                    <p>@ShopCatalogClient.Price(item.PriceMinor, item.Currency)</p>
+                    @if (item.AvailableQuantity == 0)
+                    {
+                        <p class="shop-unavailable">Out of stock</p>
+                    }
+                </article>
+            }
+        </div>
+        @if (listing.Page > 1 || listing.Page * listing.PageSize < listing.Total)
+        {
+            <nav class="shop-filters" aria-label="Catalog pages">
+                @if (listing.Page > 1) { <a href="@PageLink(Category, listing.Page - 1, Brand)">Previous page</a> }
+                @if (listing.Page * listing.PageSize < listing.Total) { <a href="@PageLink(Category, listing.Page + 1, Brand)">Next page</a> }
+            </nav>
+        }
+        </section>
+    </div>
 }
 
 @code {

@@ -4,7 +4,14 @@
 
 <PageTitle>@(product?.Name ?? "Product") · eShopLab</PageTitle>
 
-<p><a href="/products">Back to catalog</a></p>
+<nav class="shop-breadcrumb" aria-label="Breadcrumb">
+    <a href="/products">Catalog</a>
+    @if (product is not null)
+    {
+        <span aria-hidden="true">/</span>
+        <a href="@($"/products?category={Uri.EscapeDataString(product.Category)}")">@product.Category</a>
+    }
+</nav>
 @if (product is null)
 {
     <h1>Product unavailable</h1>
@@ -13,22 +20,35 @@
 else
 {
     <div class="shop-detail">
-        @if (product.ImageUrl is not null)
-        {
-            <img src="@($"/product-images/{product.Id}")" alt="@product.AltText" width="650" height="480" />
-        }
-        <div>
-            <p class="shop-count">@product.Category</p>
+        <div class="shop-gallery">
+            @if (product.ImageUrl is not null)
+            {
+                <img src="@ImageUrl" alt="@ImageDescription" width="650" height="650" />
+                @if (HasLifestyle)
+                {
+                    <nav class="shop-filters shop-image-options" aria-label="Product image views">
+                        <a href="@($"/products/{Id}")" aria-current="@(!LifestyleActive ? "true" : null)">Studio view</a>
+                        <a href="@($"/products/{Id}?view=lifestyle")" aria-current="@(LifestyleActive ? "true" : null)">Lifestyle view</a>
+                    </nav>
+                }
+            }
+            else
+            {
+                <div class="shop-card-placeholder">Image unavailable</div>
+            }
+        </div>
+        <div class="shop-product-info">
+            <p class="shop-card-brand">@(product.Brand ?? product.Category)</p>
             <h1>@product.Name</h1>
-            <p>@product.Description</p>
             <p class="shop-price">@ShopCatalogClient.Price(product.PriceMinor, product.Currency)</p>
+            <p class="shop-product-description">@product.Description</p>
             @if (product.AvailableQuantity == 0)
             {
                 <p class="shop-unavailable">Out of stock</p>
             }
             else
             {
-                <p>In stock</p>
+                <p class="shop-stock">In stock</p>
                 <form action="/basket/add" method="post">
                     <AntiforgeryToken />
                     <input type="hidden" name="productId" value="@product.Id" />
@@ -41,7 +61,14 @@ else
 
 @code {
     [Parameter] public Guid Id { get; set; }
+    [SupplyParameterFromQuery] public string? View { get; set; }
     private ShopProduct? product;
+    private bool HasLifestyle => product?.Sku == "CL-MUG-300";
+    private bool LifestyleActive => HasLifestyle && View == "lifestyle";
+    private string ImageUrl => LifestyleActive ? "/images/canyon-mug-lifestyle.webp" : $"/product-images/{Id}";
+    private string? ImageDescription => LifestyleActive
+        ? "Speckled Canyon Mug on a wooden table beside an olive linen cloth."
+        : product?.AltText;
 
     protected override async Task OnParametersSetAsync()
     {
