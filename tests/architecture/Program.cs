@@ -10,6 +10,7 @@ var workshops = new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
     ["36-04"] = RabbitBacklog.Run,
     ["37-01"] = OrderHistory.Run,
     ["37-02"] = ProjectionOrdering.Run,
+    ["37-03"] = ProjectionRebuild.Run,
 };
 if (args.Length == 0 || args.Any(id => !workshops.ContainsKey(id)))
 {
