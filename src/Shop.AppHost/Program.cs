@@ -23,12 +23,17 @@ catalog.WithEnvironment("CatalogSeed__Enabled",
 
 if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
 {
-    builder.AddDotnetProject("shopping-agent", "../Shop.Agent/Shop.Agent.csproj", options => options.ExcludeLaunchProfile = true)
+    var provider = builder.Configuration["Agent:Provider"] ?? "Fixture";
+    var agent = builder.AddDotnetProject("shopping-agent", "../Shop.Agent/Shop.Agent.csproj", options => options.ExcludeLaunchProfile = true)
         .WithHttpEndpoint(port: 5194, name: "http")
         .WithHttpHealthCheck("/health")
         .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironment("Agent__Provider", provider)
+        .WithEnvironment("Agent__Model", builder.Configuration["Agent:Model"] ?? "gpt-5.4-mini")
         .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http"))
         .WaitFor(catalog);
+    if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+        agent.WithEnvironment("Agent__OpenAIKey", builder.AddParameter("openaiApiKey", secret: true));
 }
 
 var storefrontSecret = builder.AddParameter("storefrontSecret", secret: true);

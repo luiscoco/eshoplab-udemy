@@ -10,7 +10,29 @@ builder.Services.AddHttpClient<ShoppingCatalog>(client =>
     client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"] ?? "http://127.0.0.1:5181");
     client.Timeout = TimeSpan.FromSeconds(8);
 });
-builder.Services.AddSingleton<IShoppingModel, FixtureShoppingModel>();
+var provider = builder.Configuration["Agent:Provider"] ?? "Fixture";
+if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+{
+    if (string.IsNullOrWhiteSpace(builder.Configuration["Agent:OpenAIKey"]))
+        throw new InvalidOperationException("Configure the server-side OpenAI key before starting the hosted agent.");
+    // Keep retry policy explicit for billable model POSTs. A request gets one attempt per turn.
+    builder.Services.AddKeyedSingleton<HttpClient>("hosted-model", (_, _) => new HttpClient(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+    })
+    {
+        BaseAddress = new Uri("https://api.openai.com/v1/"),
+        Timeout = TimeSpan.FromSeconds(24),
+        MaxResponseContentBufferSize = 1024 * 1024,
+    });
+    builder.Services.AddSingleton<IShoppingModel>(services => new OpenAiShoppingModel(
+        services.GetRequiredKeyedService<HttpClient>("hosted-model"),
+        services.GetRequiredService<IConfiguration>(), services.GetRequiredService<ILogger<OpenAiShoppingModel>>()));
+}
+else if (string.Equals(provider, "Fixture", StringComparison.OrdinalIgnoreCase))
+    builder.Services.AddSingleton<IShoppingModel, FixtureShoppingModel>();
+else throw new InvalidOperationException("Choose the Fixture or OpenAI provider.");
 builder.Services.AddScoped<ShoppingAgent>();
 builder.Services.AddRateLimiter(options =>
 {
