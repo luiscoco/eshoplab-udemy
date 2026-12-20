@@ -1,39 +1,93 @@
-# eShopLab
+# eShopLab · Build a .NET shop with Aspire and Blazor
 
-**Build a working .NET shop from an empty folder.** This is the public companion for the forthcoming eShopLab Udemy course. Work through the checkpoints in order, or run the finished shop locally and follow a checkout from the basket to a paid or cancelled order.
+Build a working online shop from an empty folder, then follow a checkout through inventory reservation, simulated payment, and order history. This is the public companion to the eShopLab Udemy course. Follow the build in small steps with Git checkpoints, copyable coding-agent prompts, and checks that show when each step works.
 
-[Start at the empty workspace](https://github.com/luiscoco/eshoplab-udemy/tree/step/00-start-here) · [Browse the checkpoints](#learning-path) · [Run the finished shop](#run-the-finished-shop)
+**[Watch the opening lessons][opening]** · [Build from scratch](#build-along-with-the-course) · [Run the finished shop](#run-the-finished-shop) · [Browse the checkpoints](#learning-path)
 
-![The running eShopLab catalog with four original starter products](docs/screenshots/catalog.png)
+[![The running eShopLab storefront with its category links and Shop the catalog button](docs/screenshots/finished-shop/storefront.webp)](docs/screenshots/finished-shop/storefront.webp)
 
 ## What you’ll build
 
-- A Blazor storefront with real starter photos, URL-based filters, and responsive product pages.
-- A Keycloak sign-in flow and a versioned gRPC basket backed by Redis.
-- PostgreSQL order snapshots, idempotent checkout, and a RabbitMQ outbox that drives stock reservation and simulated payment.
-- Signed local callbacks, browser smoke tests, and an Aspire trace for the checkout journey.
+- **A responsive Blazor storefront** with a 14-product demo catalog, filters, product details, a basket, and order history.
+- **A sign-in and checkout flow** with Keycloak, a versioned gRPC basket backed by Redis, and orders stored in PostgreSQL.
+- **An event-driven order workflow** with a PostgreSQL outbox, RabbitMQ, stock reservation, and simulated payment. Trace the purchase in Aspire and test how checkout behaves when a request is repeated.
+- **Optional extensions** for signed webhooks, a .NET MAUI client, and a local Azure Container Apps deployment model. Verify the shop with xUnit and Playwright.
+
+The walkthroughs use **Windows and PowerShell**. Basic C# and Git will help you follow the code. The setup lessons walk you through the tools, and the course introduces Aspire and RabbitMQ as you add them to the application.
+
+## Build along with the course
+
+1. Watch [Welcome and Overview and eShop Application Architecture][opening]. The public preview includes captions, slides, and student notes.
+2. Follow the [Windows setup guide](docs/toolchain.md) and open the [first checkpoint][start]. Each checkpoint README gives the commands for that stage and the result you should see.
+3. In Udemy, download the student instructions from the matching lecture’s **Resources**. For an implementation exercise, copy the text between `BEGIN AGENT PROMPT` and `END AGENT PROMPT` into your coding agent. Review the diff, run the checks in the handout, and compare the result with the checkpoint. See the [checkout prompt and verification guide][checkout-prompt] for an example.
+
+To start with the empty workspace, run this from a parent folder in PowerShell.
+
+```powershell
+git clone --branch step/00-start-here https://github.com/luiscoco/eshoplab-udemy.git
+Set-Location eshoplab-udemy
+git status --short --branch
+```
+
+If you get stuck, you can start a new local branch from the last checkpoint that worked. For example, to continue after the Catalog API checkpoint, run these commands from your clone with a clean working tree.
+
+```powershell
+git fetch origin
+git switch -c my-catalog origin/step/06-catalog-api
+```
 
 ## Run the finished shop
 
-Install [.NET SDK 11.0.101](https://dotnet.microsoft.com/en-us/download/dotnet/11.0), the course’s Aspire 17.0.1 CLI, and Docker Desktop in Linux container mode. See the [toolchain commands](docs/toolchain.md) for Windows. Run the following in PowerShell with Docker running.
+Install the pinned [.NET SDK and Aspire CLI](docs/toolchain.md), then start Docker Desktop in Linux container mode. These PowerShell commands clone the final visual checkpoint into a separate folder so you can keep your course exercise beside it.
 
 ```powershell
-git clone https://github.com/luiscoco/eshoplab-udemy.git
-cd eshoplab-udemy
-$env:Parameters__callbackKey = [guid]::NewGuid().ToString('N')
+git clone --branch step/33-checkout-ui https://github.com/luiscoco/eshoplab-udemy.git eshoplab-demo
+Set-Location eshoplab-demo
 $env:Parameters__storefrontSecret = [guid]::NewGuid().ToString('N')
-$env:Parameters__shopperPassword = Read-Host 'Set a password for the local student account'
+$env:Parameters__callbackKey = [guid]::NewGuid().ToString('N')
+$env:Parameters__shopperPassword = Read-Host 'Choose a password for the local student account'
 $env:CatalogSeed__Enabled = 'true'
 aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
-Open the [storefront](http://localhost:5180/products), browse the four products, then open Account and sign in as `student` using the local password you chose. Add Canyon Mug and place an order with fictional shipping data. Use `ES` for the country code. The payment is simulated, and order history displays the final result.
+1. In Aspire, wait for the storefront to start. Open the [storefront](http://localhost:5180/) and check that the [catalog](http://localhost:5180/products) reports 14 products.
+2. Open **Account**, sign in as `student` with the local password you chose, and add a Canyon Mug to the basket.
+3. Place a demo order using a fictional shipping address and `ES` as the country code. Open **Orders** to watch the payment result. The application simulates payment.
 
-![A paid Canyon Mug demo order in the storefront](docs/screenshots/order-paid.png)
+If startup fails, run `dotnet --version` from the clone to check SDK selection, `aspire --version` to check the CLI, and `docker info --format '{{.OSType}}'` to verify that Docker reports `linux`. If the storefront still fails to start, open the failing resource’s logs in Aspire. The [checkpoint walkthrough][checkout-run] covers checkout and order verification.
+
+<details>
+<summary>See screenshots from the running app</summary>
+
+**Browse the 14-product catalog and apply a filter**
+
+[![Blazor catalog with category and brand filters and the first page of the seeded products](docs/screenshots/finished-shop/catalog.webp)](docs/screenshots/finished-shop/catalog.webp)
+
+**Review server-calculated totals at checkout**
+
+[![Checkout with demo address fields and a server-quoted total for Canyon Mug](docs/screenshots/finished-shop/checkout.webp)](docs/screenshots/finished-shop/checkout.webp)
+
+**Follow a demo order to shipment**
+
+[![Order Shipped page with the Canyon Mug order and fulfillment timeline](docs/screenshots/finished-shop/order-shipped.webp)](docs/screenshots/finished-shop/order-shipped.webp)
+
+</details>
+
+## Tech stack in the finished checkpoint
+
+| What you use | Version in the course |
+|---|---|
+| .NET SDK | **11.0.101**, with latest patch roll-forward in [`global.json`][sdk] |
+| ASP.NET Core and Blazor | **11.0** shared framework with [Interactive Server rendering][blazor] |
+| Aspire | **17.0.1** for the [AppHost packages][hosting] and [CLI and templates](docs/toolchain.md) |
+| PostgreSQL, Redis, RabbitMQ, Keycloak | [AppHost container tags][containers] `18-alpine`, `8.10`, `4.4`, and `26.8.2` |
+| Entity Framework Core and Npgsql provider | **11.0.1** and **11.0.0** in the [Catalog project][catalog-project] |
+| Mobile and gateway | [.NET MAUI Controls **11.0.20**][maui], [YARP **2.3.0** and gRPC **2.83.0**][gateway] |
+| Browser and unit tests | [Playwright **1.62.1**][browser-package] and [xUnit **2.9.3**][unit-project]. CI uses [Node.js **24**][ci]. |
 
 ## Learning path
 
-Each branch has its own `README.md` with the run commands, expected result, and a browser or native preview where the checkpoint has a graphical output. Clone a checkpoint with `git clone --branch step/00-start-here https://github.com/luiscoco/eshoplab-udemy.git` or start your own work with `git switch -c my-catalog origin/step/06-catalog-api`.
+Checkpoint codes identify Git branches. Use the code shown in your lecture or handout to find the corresponding starting point or completed work. Several lectures can share a checkpoint.
 
 | Checkpoint | What you build |
 |---|---|
@@ -101,30 +155,35 @@ Continue after checkpoint 30 to build a photo-led storefront, improve product br
 
 [Run the redesigned storefront](https://github.com/luiscoco/eshoplab-udemy/tree/step/33-checkout-ui) from the final visual checkpoint.
 
-## How the local shop fits together
-
-```mermaid
-flowchart LR
-    Browser --> Storefront[Blazor Storefront]
-    Storefront --> Keycloak
-    Storefront --> Catalog
-    Storefront --> Basket[gRPC Basket]
-    Storefront --> Orders
-    Catalog --> CatalogDb[(PostgreSQL Catalog)]
-    Basket --> Redis
-    Orders --> OrdersDb[(PostgreSQL Orders and outbox)]
-    Orders --> RabbitMQ
-    RabbitMQ --> Fulfillment[Local stock and payment worker]
-    Fulfillment --> CatalogDb
-    Fulfillment --> Redis
-    RabbitMQ --> Callbacks[Signed callback worker]
-    Callbacks --> Receiver[Local receiver]
-```
-
-AppHost coordinates the development projects and containers. The companion keeps stock reservation and simulated payment together in one local worker so students can follow the full workflow on one machine. The optional labs add a Windows MAUI client, deterministic fixture search, and a local Azure publish model for the read-only catalog gateway.
-
 ## Check your work
 
-Use the branch-specific checks while learning. On `main`, run `dotnet test tests/Shop.Tests/Shop.Tests.csproj` for the checkout rules. The [browser checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/18-test-the-shop) explains how to test the running shop and save screenshots of both payment outcomes.
+Run the checks listed in the README of the checkpoint you’re following. In the finished shop clone, run `dotnet test tests/Shop.Tests/Shop.Tests.csproj` for unit tests. To let the browser runner start its own instance, stop the manually running shop with Ctrl+C, leave Docker running, and use the following commands.
+
+```powershell
+npm ci
+npx playwright install chromium
+npm run test:browser:local
+```
+
+The browser check saves screenshots in `artifacts/`. If you ask for help in Udemy Q&A, include the lecture title, checkpoint, the command you ran, and the first relevant error. Use demo data and omit passwords or local secrets.
+
+## How the local shop fits together
+
+Aspire starts the projects and infrastructure for local development. The browser uses Blazor, Keycloak handles sign-in, and checkout uses the Catalog and Basket services. The Orders service records the order and an outbox message in PostgreSQL. RabbitMQ carries stock and payment messages between services. The Webhooks service can deliver order events to subscribed receivers. Follow the [architecture lesson][opening] for the full map and a card-by-card walkthrough.
 
 eShopLab is an original teaching project. The course uses [Microsoft’s eShop repository](https://github.com/dotnet/eShop) as an architecture reference.
+
+[opening]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/docs/course-opening/README.md
+[start]: https://github.com/luiscoco/eshoplab-udemy/tree/step/00-start-here
+[checkout-prompt]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/docs/lessons/33-01.md
+[checkout-run]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/docs/lessons/33-01-details.md
+[sdk]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/global.json
+[blazor]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/src/Shop.Storefront/Program.cs
+[hosting]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/src/Shop.AppHost/Shop.AppHost.csproj
+[containers]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/src/Shop.AppHost/Program.cs
+[catalog-project]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/src/Shop.Catalog/Shop.Catalog.csproj
+[maui]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/src/Shop.Mobile/Shop.Mobile.csproj
+[gateway]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/src/Shop.MobileGateway/Shop.MobileGateway.csproj
+[browser-package]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/package.json
+[unit-project]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/tests/Shop.Tests/Shop.Tests.csproj
+[ci]: https://github.com/luiscoco/eshoplab-udemy/blob/step/33-checkout-ui/.github/workflows/course-ci.yml
