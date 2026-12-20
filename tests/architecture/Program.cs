@@ -1,6 +1,7 @@
 var workshops = new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
 {
     ["35-01"] = SagaCoordination.Run,
+    ["35-02"] = SagaTimeout.Run,
 };
 if (args.Length == 0 || args.Any(id => !workshops.ContainsKey(id)))
 {
