@@ -8,3 +8,4 @@ Each checkpoint adds one executable workshop to eShopLab. Start at the first bra
 | [Expire a reservation with a durable timer](35-02-durable-reservation-timeout.md) | `step/35-02-durable-reservation-timeout` | `node tests/architecture/run.cjs 35-02` |
 | [Compensate a late payment without a second refund](35-03-late-payment-compensation.md) | `step/35-03-late-payment-compensation` | `node tests/architecture/run.cjs 35-03` |
 | [Reconcile orders that get stuck](35-04-stuck-order-reconciliation.md) | `step/35-04-stuck-order-reconciliation` | `node tests/architecture/run.cjs 35-04` |
+| [Set timeouts and retry budgets across services](36-01-http-timeout-retry-budget.md) | `step/36-01-http-timeout-retry-budget` | `node tests/architecture/run.cjs 36-01` |
