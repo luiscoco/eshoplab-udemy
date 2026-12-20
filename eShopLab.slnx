@@ -10,6 +10,7 @@
   <Project Path="src/Shop.WebhookReceiver/Shop.WebhookReceiver.csproj" />
   <Project Path="src/Shop.Webhooks/Shop.Webhooks.csproj" />
   <Project Path="src/Shop.MobileGateway/Shop.MobileGateway.csproj" />
+  <Project Path="src/Shop.Agent/Shop.Agent.csproj" />
   <Project Path="tests/Shop.Tests/Shop.Tests.csproj" />
   <Project Path="tests/recovery/Shop.Recovery.csproj" />
 </Solution>

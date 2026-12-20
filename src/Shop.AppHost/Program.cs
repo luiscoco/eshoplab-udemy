@@ -21,6 +21,16 @@ var catalog = builder.AddDotnetProject("catalog", "../Shop.Catalog/Shop.Catalog.
 catalog.WithEnvironment("CatalogSeed__Enabled",
     builder.Configuration["CatalogSeed:Enabled"] ?? "false");
 
+if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
+{
+    builder.AddDotnetProject("shopping-agent", "../Shop.Agent/Shop.Agent.csproj", options => options.ExcludeLaunchProfile = true)
+        .WithHttpEndpoint(port: 5194, name: "http")
+        .WithHttpHealthCheck("/health")
+        .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
+        .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http"))
+        .WaitFor(catalog);
+}
+
 var storefrontSecret = builder.AddParameter("storefrontSecret", secret: true);
 var shopperPassword = builder.AddParameter("shopperPassword", secret: true);
 var operatorPassword = builder.AddParameter("operatorPassword",

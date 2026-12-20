@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Shop.ServiceDefaults/Shop.ServiceDefaults.csproj" />
+    <Compile Include="../../contracts/agent/v1/Shopping.cs" Link="Contracts/Shopping.cs" />
+    <InternalsVisibleTo Include="Shop.Agent.Checks" />
+  </ItemGroup>
+</Project>
