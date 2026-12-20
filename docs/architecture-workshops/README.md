@@ -9,3 +9,4 @@ Each checkpoint adds one executable workshop to eShopLab. Start at the first bra
 | [Compensate a late payment without a second refund](35-03-late-payment-compensation.md) | `step/35-03-late-payment-compensation` | `node tests/architecture/run.cjs 35-03` |
 | [Reconcile orders that get stuck](35-04-stuck-order-reconciliation.md) | `step/35-04-stuck-order-reconciliation` | `node tests/architecture/run.cjs 35-04` |
 | [Set timeouts and retry budgets across services](36-01-http-timeout-retry-budget.md) | `step/36-01-http-timeout-retry-budget` | `node tests/architecture/run.cjs 36-01` |
+| [Protect the storefront with a circuit breaker](36-02-storefront-circuit-breaker.md) | `step/36-02-storefront-circuit-breaker` | `node tests/architecture/run.cjs 36-02` |

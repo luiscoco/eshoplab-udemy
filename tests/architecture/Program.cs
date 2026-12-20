@@ -5,6 +5,7 @@ var workshops = new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
     ["35-03"] = SagaCompensation.Run,
     ["35-04"] = SagaReconciliation.Run,
     ["36-01"] = HttpBudget.Run,
+    ["36-02"] = CatalogBreaker.Run,
 };
 if (args.Length == 0 || args.Any(id => !workshops.ContainsKey(id)))
 {
