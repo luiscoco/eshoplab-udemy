@@ -13,6 +13,7 @@ var workshops = new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
     ["37-03"] = ProjectionRebuild.Run,
     ["37-04"] = ProjectionPending.Run,
     ["38-01"] = CatalogContract.Run,
+    ["38-02"] = EventEvolution.Run,
 };
 if (args.Length == 0 || args.Any(id => !workshops.ContainsKey(id)))
 {

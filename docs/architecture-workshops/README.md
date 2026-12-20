@@ -17,3 +17,4 @@ Each checkpoint adds one executable workshop to eShopLab. Start at the first bra
 | [Rebuild an order projection from retained events](37-03-rebuild-order-projection.md) | `step/37-03-rebuild-order-projection` | `node tests/architecture/run.cjs 37-03` |
 | [Show eventual consistency in the storefront](37-04-storefront-eventual-consistency.md) | `step/37-04-storefront-eventual-consistency` | `node tests/architecture/run.cjs 37-04` |
 | [Add consumer-driven contract tests for Catalog](38-01-catalog-consumer-contract.md) | `step/38-01-catalog-consumer-contract` | `node tests/architecture/run.cjs 38-01` |
+| [Evolve a RabbitMQ event with mixed consumer versions](38-02-rabbitmq-event-schema-evolution.md) | `step/38-02-rabbitmq-event-schema-evolution` | `node tests/architecture/run.cjs 38-02` |
