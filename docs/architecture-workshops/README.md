@@ -13,3 +13,4 @@ Each checkpoint adds one executable workshop to eShopLab. Start at the first bra
 | [Isolate checkout capacity with a bulkhead](36-03-bulkhead-checkout-capacity.md) | `step/36-03-bulkhead-checkout-capacity` | `node tests/architecture/run.cjs 36-03` |
 | [Handle a RabbitMQ backlog with competing consumers](36-04-rabbitmq-competing-consumers.md) | `step/36-04-rabbitmq-competing-consumers` | `node tests/architecture/run.cjs 36-04` |
 | [Build a CQRS read model for order history](37-01-cqrs-order-history.md) | `step/37-01-cqrs-order-history` | `node tests/architecture/run.cjs 37-01` |
+| [Handle duplicate and out-of-order projection events](37-02-projection-ordering-idempotency.md) | `step/37-02-projection-ordering-idempotency` | `node tests/architecture/run.cjs 37-02` |
