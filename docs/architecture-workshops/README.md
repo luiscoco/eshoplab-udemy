@@ -20,3 +20,4 @@ Each checkpoint adds one executable workshop to eShopLab. Start at the first bra
 | [Evolve a RabbitMQ event with mixed consumer versions](38-02-rabbitmq-event-schema-evolution.md) | `step/38-02-rabbitmq-event-schema-evolution` | `node tests/architecture/run.cjs 38-02` |
 | [Perform a rolling database change with expand and contract](38-03-expand-contract-postgres.md) | `step/38-03-expand-contract-postgres` | `node tests/architecture/run.cjs 38-03` |
 | [Replace a Catalog endpoint with Strangler Fig](39-01-strangler-catalog-yarp.md) | `step/39-01-strangler-catalog-yarp` | `node tests/architecture/run.cjs 39-01` |
+| [Canary the new Catalog implementation and roll it back](39-02-catalog-canary-rollback.md) | `step/39-02-catalog-canary-rollback` | `node tests/architecture/run.cjs 39-02` |
