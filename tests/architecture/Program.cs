@@ -1,0 +1,16 @@
+var workshops = new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
+{
+    ["35-01"] = SagaCoordination.Run,
+};
+if (args.Length == 0 || args.Any(id => !workshops.ContainsKey(id)))
+{
+    Console.Error.WriteLine("Specify a workshop identifier from workshops.json.");
+    return 2;
+}
+foreach (var id in args)
+{
+    Console.WriteLine($"BEGIN {id}");
+    await workshops[id]();
+    Console.WriteLine($"PASS {id}");
+}
+return 0;
