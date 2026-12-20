@@ -8,6 +8,7 @@ var workshops = new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
     ["36-02"] = CatalogBreaker.Run,
     ["36-03"] = CheckoutBulkhead.Run,
     ["36-04"] = RabbitBacklog.Run,
+    ["37-01"] = OrderHistory.Run,
 };
 if (args.Length == 0 || args.Any(id => !workshops.ContainsKey(id)))
 {
