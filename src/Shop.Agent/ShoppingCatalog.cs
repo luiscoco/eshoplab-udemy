@@ -28,6 +28,15 @@ internal sealed partial class ShoppingCatalog(HttpClient api)
             .ThenBy(item => item.Item.Id).Take(6).Select(item => item.Item).ToArray();
     }
 
+    public async Task<CatalogPick?> DetailsAsync(Guid id, CancellationToken ct)
+    {
+        using var response = await api.GetAsync($"/api/v1/products/{id:D}", ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        var product = await response.Content.ReadFromJsonAsync<CatalogPick>(ct);
+        return product is not null && product.Id == id && Sellable(product) ? product : null;
+    }
+
     private static bool Sellable(CatalogPick item) => item.AvailableQuantity > 0 && item.PriceMinor >= 0 && item.Currency == "EUR";
 
     [GeneratedRegex(@"[\p{L}\p{N}]{2,}", RegexOptions.CultureInvariant)]

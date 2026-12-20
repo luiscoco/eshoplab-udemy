@@ -7,14 +7,15 @@ namespace Shop.Agent;
 internal sealed class ShoppingAgent(ShoppingCatalog catalog, IShoppingModel model)
 {
     private const int MaxToolCalls = 9;
-    private const bool HasDetailsTool = false;
+    private const bool HasDetailsTool = true;
     private static readonly ActivitySource Activities = new("Shop.Agent");
 
     public async Task<ShoppingReply> Recommend(ShoppingRequest request, CancellationToken ct)
     {
         using var activity = Activities.StartActivity("shopping.recommend");
         var session = model.Start(request, HasDetailsTool);
-        var seen = new Dictionary<Guid, CatalogPick>();
+        var seen = new HashSet<Guid>();
+        var verified = new Dictionary<Guid, CatalogPick>();
         var trace = new List<ToolTrace>();
         IReadOnlyList<ToolResult> previous = [];
 
@@ -24,10 +25,10 @@ internal sealed class ShoppingAgent(ShoppingCatalog catalog, IShoppingModel mode
             if (step.Calls.Length == 0)
             {
                 var ids = step.ProductIds;
-                if (ids.Length is < 1 or > 3 || ids.Distinct().Count() != ids.Length || ids.Any(id => !seen.ContainsKey(id)))
+                if (ids.Length is < 1 or > 3 || ids.Distinct().Count() != ids.Length || ids.Any(id => !verified.ContainsKey(id)))
                     return Reply("no_match", request, session, turn, [], trace);
-                var products = ids.Select(id => seen[id]).ToArray();
-                return products.Sum(item => (long)item.PriceMinor) <= request.BudgetMinor
+                var products = ids.Select(id => verified[id]).ToArray();
+                return products.Sum(item => (long)item.PriceMinor) < request.BudgetMinor
                     ? Reply("matched", request, session, turn, products, trace)
                     : Reply("no_match", request, session, turn, [], trace);
             }
@@ -37,17 +38,41 @@ internal sealed class ShoppingAgent(ShoppingCatalog catalog, IShoppingModel mode
             foreach (var call in step.Calls)
             {
                 var clock = Stopwatch.StartNew();
-                var query = TextArgument(call.Arguments, "query", 80);
-                var products = call.Name == "search_products" && query is not null
-                    ? await catalog.SearchAsync(query, ct) : [];
-                foreach (var product in products) seen[product.Id] = product;
-                var valid = call.Name == "search_products" && query is not null;
-                trace.Add(new ToolTrace(valid ? call.Name : "Rejected tool", valid ? query! : "Invalid tool or arguments", products.Length, clock.ElapsedMilliseconds));
-                results.Add(new ToolResult(call.Id, valid ? "ok" : "invalid_tool_arguments", products));
+                using var toolActivity = Activities.StartActivity("shopping.tool");
+                var (name, input, status, products) = await Execute(call, seen, verified, ct);
+                toolActivity?.SetTag("shop.tool", name);
+                toolActivity?.SetTag("shop.tool.status", status);
+                toolActivity?.SetTag("shop.tool.matches", products.Length);
+                trace.Add(new ToolTrace(name, input, products.Length, clock.ElapsedMilliseconds));
+                results.Add(new ToolResult(call.Id, status, products));
             }
             previous = results;
         }
         return Reply("tool_limit", request, session, MaxToolCalls, [], trace);
+    }
+
+    private async Task<(string Name, string Input, string Status, CatalogPick[] Products)> Execute(ToolCall call,
+        HashSet<Guid> seen, Dictionary<Guid, CatalogPick> verified, CancellationToken ct)
+    {
+        if (call.Name == "search_products" && TextArgument(call.Arguments, "query", 80) is { } query)
+        {
+            var matches = await catalog.SearchAsync(query, ct);
+            foreach (var match in matches) seen.Add(match.Id);
+            return (call.Name, query, "ok", matches);
+        }
+        if (call.Name == "get_product_details" && Guid.TryParseExact(TextArgument(call.Arguments, "id", 36), "D", out var id)
+            && seen.Contains(id))
+        {
+            var item = await catalog.DetailsAsync(id, ct);
+            if (item is null)
+            {
+                verified.Remove(id);
+                return (call.Name, id.ToString("D"), "not_available", []);
+            }
+            verified[id] = item;
+            return (call.Name, item.Name, "ok", [item]);
+        }
+        return ("Rejected tool", "Invalid tool or arguments", "invalid_tool_arguments", []);
     }
 
     private static string? TextArgument(JsonElement args, string name, int maximum) =>

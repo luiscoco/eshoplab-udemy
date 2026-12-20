@@ -33,7 +33,7 @@ internal sealed class FixtureShoppingModel : IShoppingModel
         {
             ct.ThrowIfCancellationRequested();
             if (!_readingDetails && results.SelectMany(result => result.Products).FirstOrDefault(candidate =>
-                    _selected.Sum(item => item.PriceMinor) + candidate.PriceMinor <= _budget &&
+                    _selected.Sum(item => item.PriceMinor) + candidate.PriceMinor < _budget &&
                     _selected.All(item => item.Id != candidate.Id)) is { } product)
             {
                 _selected.Add(product);
