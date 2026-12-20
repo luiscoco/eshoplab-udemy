@@ -1,0 +1,139 @@
+@page "/assistant"
+@rendermode InteractiveServer
+@using Shop.Agent.Contracts
+@inject ShoppingAgentClient AgentClient
+@implements IDisposable
+
+<PageTitle>Shopping Assistant · eShopLab</PageTitle>
+
+<header class="assistant-heading">
+    <h1>Shopping Assistant</h1>
+    <p>Describe what you need and set a budget. Product picks include current prices from the eShopLab catalog.</p>
+</header>
+
+@if (!AgentClient.Enabled)
+{
+    <p>Shopping Assistant is disabled. <a href="/products">Browse the catalog</a>.</p>
+}
+else
+{
+    <div class="assistant-layout">
+        <form class="assistant-request" @onsubmit="Ask" @onsubmit:preventDefault="true" aria-label="Shopping request">
+            <h2>Find products</h2>
+            <label for="assistant-question">What are you looking for?</label>
+            <textarea id="assistant-question" rows="3" required maxlength="500" @bind="question" @bind:event="oninput"
+                      placeholder="For example, a mug and a notebook"></textarea>
+            <label for="assistant-budget">Budget limit (EUR)</label>
+            <input id="assistant-budget" type="number" min="1" max="1000" step="0.01" required @bind="budget" />
+            <button type="submit" disabled="@(!interactive || busy)">@(busy ? "Searching the catalog…" : "Find products")</button>
+            <button type="button" class="assistant-example" @onclick="UseExample" disabled="@(!interactive || busy)">Try a mug and notebook under €30</button>
+            <p class="assistant-data-note">When a hosted model is enabled, your question is sent to that provider. Leave out personal or payment details.</p>
+        </form>
+
+        <section class="assistant-results" aria-live="polite" aria-busy="@busy">
+            @if (busy)
+            {
+                <h2>Searching the live catalog</h2>
+                <p>The assistant is checking products, stock, and prices.</p>
+            }
+            else if (error is not null)
+            {
+                <h2>Search unavailable</h2>
+                <p role="alert">@error</p>
+                <a href="/products">Browse the catalog</a>
+            }
+            else if (result is { } reply)
+            {
+                <div class="assistant-result-heading">
+                    <h2>@(reply.Status == "matched" ? "Under your budget" : "No verified match")</h2>
+                    @if (reply.Status == "matched")
+                    {
+                        <strong data-testid="assistant-total">@ShopCatalogClient.Price(reply.TotalMinor, "EUR")</strong>
+                    }
+                </div>
+                <p class="assistant-provider" data-testid="assistant-provider">@reply.Provider · @reply.Model</p>
+                @if (reply.Products.Length == 0)
+                {
+                    <p>Try a different product or budget. <a href="/products">Browse all products</a>.</p>
+                }
+                else
+                {
+                    <ul class="assistant-picks" aria-label="Recommended products">
+                        @foreach (var item in reply.Products)
+                        {
+                            <li data-testid="assistant-pick">
+                                <img src="@($"/product-images/{item.Id}")" alt="" width="84" height="84" />
+                                <div><p>@item.Category</p><a href="@($"/products/{item.Id}")">@item.Name</a></div>
+                                <strong>@ShopCatalogClient.Price(item.PriceMinor, item.Currency)</strong>
+                            </li>
+                        }
+                    </ul>
+                    <p>Catalog total for one of each item. Check availability on the product page.</p>
+                }
+                <details open class="assistant-trace">
+                    <summary>Catalog tool trace · @reply.ModelTurns model turns</summary>
+                    <ol>
+                        @foreach (var call in reply.Trace)
+                        {
+                            <li data-testid="assistant-tool"><code>@call.Tool</code><span>@call.Input</span><span>@call.Matches results</span></li>
+                        }
+                    </ol>
+                </details>
+            }
+            else
+            {
+                <h2>Product recommendations</h2>
+                <p>Ask for one or more items to see matching products and their verified total.</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource cancellation = new();
+    private string question = "";
+    private decimal budget = 30;
+    private bool busy;
+    private bool interactive;
+    private string? error;
+    private ShoppingReply? result;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        interactive = true;
+        StateHasChanged();
+    }
+
+    private void UseExample()
+    {
+        question = "Find a mug and a notebook under 30 euros.";
+        budget = 30;
+    }
+
+    private async Task Ask()
+    {
+        if (busy || !AgentClient.Enabled) return;
+        result = null;
+        error = null;
+        if (string.IsNullOrWhiteSpace(question) || question.Length > 500 || budget is < 1 or > 1000)
+        {
+            error = "Enter a product question and a budget between 1 and 1000 EUR.";
+            return;
+        }
+        busy = true;
+        try { result = await AgentClient.Recommend(new ShoppingRequest(question.Trim(), (int)decimal.Round(budget * 100)), cancellation.Token); }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+        { error = "Too many requests. Wait a minute before trying again."; }
+        catch (HttpRequestException) { error = "Shopping Assistant is temporarily unavailable."; }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { error = "The search took too long. Try again."; }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally { busy = false; }
+    }
+
+    public void Dispose()
+    {
+        cancellation.Cancel();
+        cancellation.Dispose();
+    }
+}

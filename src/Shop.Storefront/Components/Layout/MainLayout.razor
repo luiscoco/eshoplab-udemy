@@ -1,10 +1,15 @@
 @inherits LayoutComponentBase
+@inject ShoppingAgentClient ShoppingAgent
 
 <a class="shop-skip" href="#shop-main">Skip to content</a>
 <header class="shop-navigation">
     <a class="shop-brand" href="/">eShopLab<span aria-hidden="true">.</span></a>
     <nav aria-label="Shop">
         <a href="/products">Catalog</a>
+        @if (ShoppingAgent.Enabled)
+        {
+            <a href="/assistant">Shopping Assistant</a>
+        }
         <a href="/account">Account</a> <a href="/basket">Basket</a> <a href="/orders">Orders</a>
     </nav>
 </header>

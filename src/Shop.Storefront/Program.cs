@@ -14,6 +14,7 @@ builder.Services.AddHttpClient<ShopCatalogClient>(client =>
     client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 builder.Services.AddHttpClient("catalog-operator", client =>
     client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
+builder.Services.AddSingleton<ShoppingAgentClient>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

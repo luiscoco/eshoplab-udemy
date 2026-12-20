@@ -9,6 +9,9 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../contracts/agent/v1/Shopping.cs" Link="Contracts/Shopping.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>

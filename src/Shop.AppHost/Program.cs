@@ -34,6 +34,7 @@ if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparis
         .WaitFor(catalog);
     if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
         agent.WithEnvironment("Agent__OpenAIKey", builder.AddParameter("openaiApiKey", secret: true));
+    storefront.WithEnvironment("ShoppingAgentUrl", agent.GetEndpoint("http")).WaitFor(agent);
 }
 
 var storefrontSecret = builder.AddParameter("storefrontSecret", secret: true);
