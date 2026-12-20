@@ -17,6 +17,7 @@ var workshops = new Dictionary<string, Func<Task>>(StringComparer.Ordinal)
     ["38-03"] = ExpandContract.Run,
     ["39-01"] = CatalogStrangler.Run,
     ["39-02"] = CatalogCanary.Run,
+    ["39-03"] = ProductionReadiness.Run,
 };
 if (args.Length == 0 || args.Any(id => !workshops.ContainsKey(id)))
 {

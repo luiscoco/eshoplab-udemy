@@ -21,3 +21,4 @@ Each checkpoint adds one executable workshop to eShopLab. Start at the first bra
 | [Perform a rolling database change with expand and contract](38-03-expand-contract-postgres.md) | `step/38-03-expand-contract-postgres` | `node tests/architecture/run.cjs 38-03` |
 | [Replace a Catalog endpoint with Strangler Fig](39-01-strangler-catalog-yarp.md) | `step/39-01-strangler-catalog-yarp` | `node tests/architecture/run.cjs 39-01` |
 | [Canary the new Catalog implementation and roll it back](39-02-catalog-canary-rollback.md) | `step/39-02-catalog-canary-rollback` | `node tests/architecture/run.cjs 39-02` |
+| [Run a production-readiness incident exercise](39-03-production-readiness-capstone.md) | `step/39-03-production-readiness-capstone` | `node tests/architecture/run.cjs 39-03` |
