@@ -1,27 +1,36 @@
-# Unify basket checkout and order screens
+# Trace an agentic shopping request
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Original workshop checkpoint `40-01`. [Open the current Agents SDK checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/40-01-agent-sdk-trace).
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
-
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/56c25d94c5e42243ac2f53abfa0811abbd549d13) · [Lesson walkthrough](docs/lessons/40-01.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Add the internal Shopping Agent project and trace its model, tool, and result boundaries. This checkpoint uses a deterministic teaching provider and a live Catalog. The next checkpoint enables the hosted model.
+
+1. Follow `ShoppingAgent.Recommend` into `IShoppingSession.NextAsync`.
+2. Observe the `search_products` calls and the actual Catalog prices they retrieve.
+3. Check that the server always computes the total from the returned products.
+
+From the eShopLab repository root, use the normal local shop startup with the user-secret parameters described in the storefront guide. Turn on the optional agent and enable the catalog seed.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+$env:Agent__Enabled="true"
+$env:CatalogSeed__Enabled="true"
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
-## What to look for
+In a second terminal, call the loopback agent endpoint.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+```powershell
+$goal = @{question="Find a mug and a notebook under 30 euros";budgetMinor=3000} | ConvertTo-Json
+Invoke-RestMethod http://localhost:5194/api/v1/recommendations -Method Post -ContentType application/json -Body $goal
+```
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+The provider should report `Local fixture`. The trace should include separate catalog searches and the verified total should stay below 3000 euro cents. Product prices and stock will depend on the running Catalog.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Copyable coding-agent prompt
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+Implement an optional eShopLab Shopping Agent service. Separate the model session, tool dispatch, and result validation. Use a deterministic local model session and a read-only Catalog tool. Reject unknown tool requests and compute the final total from actual returned product records. Run the existing Aspire shop with the service enabled, submit a synthetic shopping request, and report the provider, tool trace, and grounded result.
