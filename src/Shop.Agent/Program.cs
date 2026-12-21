@@ -1,7 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Shop.Agent;
-using Shop.Agent.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
@@ -49,17 +48,6 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 app.UseRateLimiter();
 app.MapDefaultEndpoints();
-app.MapPost("/api/v1/recommendations", async (ShoppingRequest request, IShoppingRecommendations agent, CancellationToken ct) =>
-{
-    if (string.IsNullOrWhiteSpace(request.Question) || request.Question.Length > 500 || request.BudgetMinor is < 100 or > 100_000)
-        return Results.BadRequest(new { message = "Enter a question and a budget between 1 and 1000 EUR." });
-
-    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-    deadline.CancelAfter(TimeSpan.FromSeconds(50));
-    try { return Results.Ok(await agent.Recommend(request, deadline.Token)); }
-    catch (AgentUnavailableException) { return Results.Problem("Shopping Assistant is temporarily unavailable.", statusCode: 503); }
-    catch (HttpRequestException) { return Results.Problem("Shopping Assistant could not read the latest catalog.", statusCode: 503); }
-    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-    { return Results.Problem("Shopping Assistant exceeded the request deadline.", statusCode: 504); }
-}).RequireRateLimiting("recommendations");
+app.MapPost("/api/v1/recommendations", ShoppingEndpoint.Recommend)
+    .RequireRateLimiting("recommendations");
 app.Run();

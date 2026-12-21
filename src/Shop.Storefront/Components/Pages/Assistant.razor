@@ -83,6 +83,14 @@ else
                         }
                     </ol>
                 </details>
+                @if (reply.Run is { } run)
+                {
+                    <details class="assistant-trace">
+                        <summary>Run details</summary>
+                        <p>Run ID <code data-testid="assistant-run-id">@run.Id</code></p>
+                        <p>Service time <span data-testid="assistant-run-time">@run.ElapsedMs ms</span></p>
+                    </details>
+                }
             }
             else
             {
