@@ -1,27 +1,32 @@
-# Unify basket checkout and order screens
+# Keep order support useful when the agent is unavailable
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 35 · Lecture 186 · Checkpoint `43-03`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Verify account isolation, refreshed facts, and a useful response during an SDK outage.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/43-02-ground-order-support-agent) · [Lesson walkthrough](docs/lessons/43-03.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
-```
+Work with a simulated order in the isolated local shop.
 
-## What to look for
+1. As the shopper who placed the order, request hosted help and confirm the guidance uses the verified order status.
+2. Reload the same support URL in a different signed-in shopper session. Orders returns 404 for that account.
+3. Stop only the local SDK worker. Request guidance as the owner. The Storefront displays the verified status and order timeline with a clear fallback message.
+4. Read the post-run refresh. If the order has changed, display the new facts and discard guidance for the earlier status.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+The browser check uses a fresh development basket and places a simulated order through the normal checkout. The recording also checks the other account and the worker outage against that same order.
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+## Copyable coding-agent prompt
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+Keep the Orders API authoritative when the hosted help worker is slow or unavailable. Refresh the owned order before displaying guidance and discard guidance for an outdated status. Verify an owner, a different signed-in shopper, and an unavailable SDK worker through the running shop.
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+## Architecture
+
+![Architecture diagram for Keep order support useful when the agent is unavailable](docs/screenshots/agentic/43-03-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Keep order support useful when the agent is unavailable](docs/screenshots/agentic/43-03-verified-output.png)
