@@ -1,31 +1,31 @@
-# Recheck the Catalog after changing the goal
+# Resolve the case in an operator inbox and show the outcome to the shopper
 
-Udemy Section 39 · Lecture 198 · Checkpoint `47-03`
+Udemy Section 40 · Lecture 200 · Checkpoint `48-03`
 
-Run a fresh hosted search and verify all current product constraints against Catalog.
+Resolve the submitted case through the operator role and verify the owner’s readback.
 
-[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/47-02-review-hosted-follow-up) · [Lesson walkthrough](docs/lessons/47-03.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/48-02-submit-reviewed-support-case) · [Lesson walkthrough](docs/lessons/48-03.md)
 
 ## Run this checkpoint
 
 Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-Enable the hosted worker using [Lesson 40-02](docs/lessons/40-02.md). Save a mug-and-notebook goal at 30 EUR and select **Search current goal**. The seeded Catalog shows Canyon Mug and Grid Notebook with a total of 25.80 EUR.
+Follow [Lesson 48-01](docs/lessons/48-01.md) to create a shipped demo order and [Lesson 48-02](docs/lessons/48-02.md) to submit the missing-shipment case.
 
-Review and apply a follow-up that lowers the budget to 16 EUR. Search again. The page should show **No verified match for this goal**, because one item cannot satisfy a two-product request. Review and apply a return to 30 EUR. Search again and open the two verified product links.
+Open **Account → Support inbox** in a separate operator session. Find the case, enter a short customer-facing resolution, and select **Resolve support case**. Refresh the shopper's case page and verify that the same case reference now shows **Resolved** and displays the operator's message.
 
 ## Workshop prompt
 
-Turn the active structured goal into a new recommendation request. Read every proposed product again from Catalog. Require distinct, available products and exactly one match for each requested type. Recalculate the total in integer cents and require it to stay below the active budget. Clear the old search result when the shopper changes the goal.
+Expose the open-case queue behind the existing operator role in Storefront and Orders. Require an authenticated operator to submit the resolution. Update the case only while it is open so a second operator cannot overwrite a recorded outcome. Display the result only to the same order owner in the shopper view. Verify that resolving the case leaves the order timeline intact.
 
 ```powershell
-node tests/agent/shopping-follow-up.cjs
+node tests/agent/shipment-support-case.cjs
 ```
 
 ## Architecture
 
-![Architecture diagram for Recheck the Catalog after changing the goal](docs/screenshots/agentic/47-03-architecture.png)
+![Architecture diagram for Resolve the case in an operator inbox and show the outcome to the shopper](docs/screenshots/agentic/48-03-architecture.png)
 
 ## Verified output
 
-![Verified workshop output for Recheck the Catalog after changing the goal](docs/screenshots/agentic/47-03-verified-output.png)
+![Verified workshop output for Resolve the case in an operator inbox and show the outcome to the shopper](docs/screenshots/agentic/48-03-verified-output.png)
