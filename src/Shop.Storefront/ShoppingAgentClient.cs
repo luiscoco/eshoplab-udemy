@@ -30,6 +30,9 @@ internal sealed class ShoppingAgentClient : IDisposable
     public Task<OrderHelpReply> Explain(OrderHelpRequest request, CancellationToken ct) =>
         Run<OrderHelpReply>("/api/v1/order-help", request, ct);
 
+    public Task<FulfillmentReply> Prioritize(FulfillmentRequest request, CancellationToken ct) =>
+        Run<FulfillmentReply>("/api/v1/fulfillment-triage", request, ct);
+
     private async Task<TReply> Run<TReply>(string path, object request, CancellationToken ct) where TReply : class
     {
         if (_client is null) throw new InvalidOperationException("The shopping assistant is disabled.");

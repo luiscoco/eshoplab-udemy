@@ -11,6 +11,7 @@
   <ItemGroup>
     <Compile Include="../../contracts/agent/v1/Shopping.cs" Link="Contracts/Shopping.cs" />
     <Compile Include="../../contracts/agent/v1/OrderHelp.cs" Link="Contracts/OrderHelp.cs" />
+    <Compile Include="../../contracts/agent/v1/Fulfillment.cs" Link="Contracts/Fulfillment.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />

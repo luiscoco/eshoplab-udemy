@@ -1,4 +1,8 @@
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using Microsoft.AspNetCore.Antiforgery;
+using Shop.Agent.Contracts;
 
 namespace Shop.Storefront;
 
@@ -6,12 +10,43 @@ internal static class ShopFulfillmentReview
 {
     private const int CandidateLimit = 8;
 
-    internal static void Map(RouteGroupBuilder operations) =>
-        operations.MapGet("/triage", async (HttpContext http, IHttpClientFactory clients, CancellationToken ct) =>
+    internal static void Map(RouteGroupBuilder operations)
+    {
+        operations.MapGet("/triage", async (HttpContext http, IHttpClientFactory clients,
+            IAntiforgery anti, ShoppingAgentClient agent, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            return Page(await ReadQueue(http, clients, ct));
+            return Page(await ReadQueue(http, clients, ct), http, anti, agent.Enabled);
         });
+        operations.MapPost("/triage", Prioritize);
+    }
+
+    private static async Task<IResult> Prioritize(HttpContext http, IHttpClientFactory clients,
+        IAntiforgery anti, ShoppingAgentClient agent, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        await anti.ValidateRequestAsync(http);
+        var goal = (await http.Request.ReadFormAsync(ct))["goal"].ToString();
+        if (goal is not ("oldest" or "fewest_units")) return Results.BadRequest();
+
+        var candidates = await ReadQueue(http, clients, ct);
+        if (!agent.Enabled || candidates.Length == 0) return Page(candidates, http, anti, agent.Enabled);
+
+        var request = new FulfillmentRequest(goal,
+            candidates.Select(candidate => new FulfillmentCandidate(candidate.Position, candidate.ItemCount)).ToArray());
+        FulfillmentReply? reply;
+        try { reply = await agent.Prioritize(request, ct); }
+        catch (Exception error) when (error is HttpRequestException or JsonException ||
+            error is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            reply = null;
+        }
+
+        return reply is { Provider: "OpenAI Agents SDK", ToolCalls: 1, ModelTurns: >= 2 and <= 3 }
+            && reply.Position == request.ExpectedPosition()
+            ? Page(candidates, http, anti, true, reply)
+            : Page(candidates, http, anti, true, notice: "Hosted guidance is unavailable. Use the paid queue below.");
+    }
 
     private static async Task<Candidate[]> ReadQueue(HttpContext http, IHttpClientFactory clients, CancellationToken ct)
     {
@@ -22,13 +57,35 @@ internal static class ShopFulfillmentReview
             .ToArray();
     }
 
-    private static IResult Page(Candidate[] candidates)
+    private static IResult Page(Candidate[] candidates, HttpContext http, IAntiforgery anti, bool canAsk,
+        FulfillmentReply? reply = null, string? notice = null)
     {
         var body = new StringBuilder("""
             <h1>Fulfillment review</h1>
             <p>Review up to eight paid orders, oldest first.</p>
             <p><a href="/operator/orders">Open shipping queue</a></p>
             """);
+        if (notice is not null)
+            body.Append($"<p role=\"status\">{HtmlEncoder.Default.Encode(notice)}</p>");
+        if (reply is not null)
+            body.Append($"""
+                <h2>Suggested order</h2>
+                <p data-testid="fulfillment-selection">Queue position {reply.Position}</p>
+                <p data-testid="fulfillment-provider">OpenAI Agents SDK · {HtmlEncoder.Default.Encode(reply.Model)}</p>
+                <p data-testid="fulfillment-trace">get_fulfillment_candidates · {reply.ToolCalls} tool call · {reply.ModelTurns} model turns</p>
+                """);
+        if (canAsk && candidates.Length > 0)
+            body.Append($"""
+                <form method="post" action="/operator/orders/triage">
+                    {ShopBasket.HiddenToken(http, anti)}
+                    <label for="fulfillment-goal">Priority rule</label>
+                    <select id="fulfillment-goal" name="goal">
+                        <option value="oldest">Oldest paid order</option>
+                        <option value="fewest_units">Fewest units, then oldest</option>
+                    </select>
+                    <button class="shop-action" type="submit">Suggest an order</button>
+                </form>
+                """);
         if (candidates.Length == 0) body.Append("<p>No paid orders are waiting for shipment.</p>");
         else
         {

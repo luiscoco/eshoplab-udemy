@@ -8,6 +8,7 @@
     <ProjectReference Include="../Shop.ServiceDefaults/Shop.ServiceDefaults.csproj" />
     <Compile Include="../../contracts/agent/v1/Shopping.cs" Link="Contracts/Shopping.cs" />
     <Compile Include="../../contracts/agent/v1/OrderHelp.cs" Link="Contracts/OrderHelp.cs" />
+    <Compile Include="../../contracts/agent/v1/Fulfillment.cs" Link="Contracts/Fulfillment.cs" />
     <InternalsVisibleTo Include="Shop.Agent.Checks" />
   </ItemGroup>
 </Project>

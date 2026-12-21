@@ -53,6 +53,10 @@ app.MapDefaultEndpoints();
 app.MapPost("/api/v1/recommendations", ShoppingEndpoint.Recommend)
     .RequireRateLimiting("recommendations");
 if (hosted)
+{
     app.MapPost("/api/v1/order-help", OrderHelpEndpoint.Explain)
         .RequireRateLimiting("recommendations");
+    app.MapPost("/api/v1/fulfillment-triage", FulfillmentEndpoint.Prioritize)
+        .RequireRateLimiting("recommendations");
+}
 app.Run();

@@ -23,6 +23,7 @@ from fastapi import FastAPI, HTTPException, Request
 from openai import AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from order_help import OrderContext, OrderHelpRequest, build_order_agent
+from fulfillment import FulfillmentContext, FulfillmentRequest, build_fulfillment_agent
 
 MAX_TURNS = 8
 MAX_CALLS = 9
@@ -185,6 +186,7 @@ async def lifespan(app: FastAPI):
         app.state.catalog = catalog
         app.state.model = model
         app.state.order_agent = build_order_agent(model)
+        app.state.fulfillment_agent = build_fulfillment_agent(model)
         app.state.agent = Agent[CatalogContext](
             name="eShopLab Shopping Assistant", model=model,
             instructions=(
@@ -250,6 +252,25 @@ async def explain_order(request: OrderHelpRequest, http: Request):
         raise HTTPException(504, "The order support run exceeded its deadline.") from None
     except Exception as error:
         log.warning("Order SDK run failed (%s).", type(error).__name__)
+        raise HTTPException(503, "The agent could not complete its run.") from None
+
+
+@app.post("/fulfillment-triage")
+async def prioritize_fulfillment(request: FulfillmentRequest, http: Request):
+    state = http.app.state
+    context = FulfillmentContext(request.candidates)
+    try:
+        async with asyncio.timeout(30):
+            result = await Runner.run(state.fulfillment_agent, input=request.goal, context=context,
+                                      max_turns=3, run_config=state.config)
+        if context.reads != 1:
+            raise ValueError("The hosted result omitted the fulfillment candidate tool.")
+        return dict(position=result.final_output.position, provider="OpenAI Agents SDK",
+                    model=state.model, modelTurns=len(result.raw_responses), toolCalls=context.reads)
+    except TimeoutError:
+        raise HTTPException(504, "The fulfillment run exceeded its deadline.") from None
+    except Exception as error:
+        log.warning("Fulfillment SDK run failed (%s).", type(error).__name__)
         raise HTTPException(503, "The agent could not complete its run.") from None
 
 
