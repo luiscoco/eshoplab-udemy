@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Security.Claims;
 using Shop.Agent.Contracts;
@@ -8,10 +9,12 @@ internal sealed class ShoppingAgentClient : IDisposable
 {
     private readonly HttpClient? _client;
     private readonly ShoppingRollout _rollout;
+    private readonly ShoppingRolloutSignals _signals;
 
-    public ShoppingAgentClient(IConfiguration configuration, ShoppingRollout rollout)
+    public ShoppingAgentClient(IConfiguration configuration, ShoppingRollout rollout, ShoppingRolloutSignals signals)
     {
         _rollout = rollout;
+        _signals = signals;
         if (Uri.TryCreate(configuration["ShoppingAgentUrl"], UriKind.Absolute, out var address)
             && address.Scheme is "http" or "https")
         {
@@ -28,7 +31,7 @@ internal sealed class ShoppingAgentClient : IDisposable
     public bool Enabled => _client is not null;
 
     public Task<ShoppingReply> Recommend(ShoppingRequest request, ClaimsPrincipal shopper, CancellationToken ct) =>
-        RunShopping<ShoppingReply>("/api/v1/recommendations", request, shopper, ct);
+        RunShopping<ShoppingReply>("recommend", "/api/v1/recommendations", request, shopper, ct);
 
     public Task<OrderHelpReply> Explain(OrderHelpRequest request, CancellationToken ct) =>
         Run<OrderHelpReply>("/api/v1/order-help", request, ct);
@@ -43,15 +46,37 @@ internal sealed class ShoppingAgentClient : IDisposable
         Run<DeliveryHelpReply>("/api/v1/delivery-help", request, ct);
 
     public Task<ShoppingGoalChangeReply> ProposeGoalChange(ShoppingGoalChangeRequest request, ClaimsPrincipal shopper, CancellationToken ct) =>
-        RunShopping<ShoppingGoalChangeReply>("/api/v1/shopping-goal/change", request, shopper, ct);
+        RunShopping<ShoppingGoalChangeReply>("change_goal", "/api/v1/shopping-goal/change", request, shopper, ct);
 
-    private Task<TReply> RunShopping<TReply>(string path, object request, ClaimsPrincipal shopper, CancellationToken ct)
-        where TReply : class
+    private async Task<TReply> RunShopping<TReply>(string operation, string path, object request,
+        ClaimsPrincipal shopper, CancellationToken ct) where TReply : class
     {
-        if (_rollout.BlockReason(shopper) is { } reason)
-            throw new ShoppingRolloutBlockedException(reason);
+        var reason = _rollout.BlockReason(shopper);
+        _signals.Decided(operation, reason ?? "forwarded");
+        if (reason is not null) throw new ShoppingRolloutBlockedException(reason);
 
-        return Run<TReply>(path, request, ct);
+        var clock = Stopwatch.StartNew();
+        var outcome = "failed";
+        try
+        {
+            var reply = await Run<TReply>(path, request, ct);
+            outcome = "completed";
+            return reply;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.TooManyRequests or HttpStatusCode.GatewayTimeout)
+        {
+            outcome = ex.StatusCode == HttpStatusCode.TooManyRequests ? "rate_limited" : "timeout";
+            throw;
+        }
+        catch (OperationCanceledException)
+        {
+            outcome = ct.IsCancellationRequested ? "cancelled" : "timeout";
+            throw;
+        }
+        finally
+        {
+            _signals.Finished(operation, outcome, clock.ElapsedMilliseconds);
+        }
     }
 
     private async Task<TReply> Run<TReply>(string path, object request, CancellationToken ct) where TReply : class

@@ -1,3 +1,4 @@
+using OpenTelemetry.Metrics;
 using Grpc.Net.Client;
 using Shop.Storefront;
 using Shop.Storefront.Components;
@@ -15,6 +16,8 @@ builder.Services.AddHttpClient<ShopCatalogClient>(client =>
 builder.Services.AddHttpClient("catalog-operator", client =>
     client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 builder.Services.AddSingleton<ShoppingRollout>();
+builder.Services.AddSingleton<ShoppingRolloutSignals>();
+builder.Services.AddOpenTelemetry().WithMetrics(metrics => metrics.AddMeter(ShoppingRolloutSignals.MeterName));
 builder.Services.AddSingleton<ShoppingAgentClient>();
 builder.Services.AddSingleton<AssistantBasketTickets>();
 
