@@ -69,7 +69,7 @@ async function main() {
     assert.equal(await shopper.getByTestId('assistant-provider').count(),0);
     await shot(shopper,'rollout-paused');
     await shopper.getByRole('link',{name:'Browse the catalog',exact:true}).click();
-    await shopper.getByRole('link',{name:'Canyon Mug',exact:true}).first().click();
+    await shopper.getByRole('heading',{name:'Canyon Mug',exact:true}).click();
     await shopper.getByRole('heading',{name:'Canyon Mug',exact:true}).waitFor();
     await shot(shopper,'rollout-catalog');
 
