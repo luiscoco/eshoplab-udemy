@@ -63,13 +63,26 @@ internal sealed class WebhookStore(NpgsqlDataSource data)
     {
         await using var connection = await data.OpenConnectionAsync(ct);
         await using var command = Command(connection, null, """
-            SELECT d.event_id,d.order_id,s.destination_key,s.event_type,d.attempts,d.state,d.http_status
-            FROM webhook_subscriptions s JOIN webhook_deliveries d ON d.subscription_id=s.id
-            WHERE s.owner=$1 AND s.enabled AND s.id=$2 AND d.event_id=$3
+            WITH selected AS (
+                SELECT s.owner,s.event_type,d.event_id
+                FROM webhook_subscriptions s JOIN webhook_deliveries d ON d.subscription_id=s.id
+                WHERE s.owner=$1 AND s.enabled AND s.id=$2 AND d.event_id=$3
+            )
+            SELECT d.event_id,d.order_id,s.destination_key,s.event_type,d.attempts,d.state,d.http_status,s.id
+            FROM selected
+            JOIN webhook_subscriptions s ON s.owner=selected.owner AND s.event_type=selected.event_type AND s.enabled
+            JOIN webhook_deliveries d ON d.subscription_id=s.id AND d.event_id=selected.event_id
+            ORDER BY (s.id=$2) DESC,s.destination_key
             """, owner, subscriptionId, eventId);
         await using var row = await command.ExecuteReaderAsync(ct);
-        return await row.ReadAsync(ct) ? new(row.GetGuid(0), row.GetGuid(1), row.GetString(2),
-            row.GetString(3), row.GetInt32(4), row.GetString(5), row.IsDBNull(6) ? null : row.GetInt32(6)) : null;
+        if (!await row.ReadAsync(ct)) return null;
+        var related = new List<ReceiverOutcome>();
+        var detail = new DeliveryDetail(row.GetGuid(0), row.GetGuid(1), row.GetString(2),
+            row.GetString(3), row.GetInt32(4), row.GetString(5), row.IsDBNull(6) ? null : row.GetInt32(6), related);
+        while (await row.ReadAsync(ct))
+            related.Add(new(row.GetGuid(7), row.GetString(2), row.GetInt32(4), row.GetString(5),
+                row.IsDBNull(6) ? null : row.GetInt32(6)));
+        return detail;
     }
 
     public async Task<Subscription> Register(Guid owner, string destination, string destinationKey, string eventType,
@@ -144,4 +157,5 @@ internal sealed record Subscription(Guid Id, string Destination, string Destinat
     IReadOnlyList<Delivery> Deliveries);
 internal sealed record Delivery(Guid EventId, Guid OrderId, int Attempts, string State, int? HttpStatus);
 internal sealed record DeliveryDetail(Guid EventId, Guid OrderId, string DestinationKey, string EventType,
-    int Attempts, string State, int? HttpStatus);
+    int Attempts, string State, int? HttpStatus, IReadOnlyList<ReceiverOutcome> Related);
+internal sealed record ReceiverOutcome(Guid SubscriptionId, string DestinationKey, int Attempts, string State, int? HttpStatus);

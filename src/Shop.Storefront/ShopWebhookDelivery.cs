@@ -84,6 +84,12 @@ internal static class ShopWebhookDelivery
                 <p data-testid="webhook-trace">read_delivery_snapshot · {reply.ToolCalls} tool call · {reply.ModelTurns} model turns</p>
             </section>
             """;
+        var receivers = detail.Related.Length == 0 ? "" : $"""
+            <section aria-labelledby="other-receiver-outcomes">
+                <h2 id="other-receiver-outcomes">Other receivers for this event</h2>
+                <ul>{string.Concat(detail.Related.Select(receiver => ReceiverLine(detail.EventId, receiver)))}</ul>
+            </section>
+            """;
 
         return ShopIdentity.Page("Webhook delivery", $"""
             <h1>Webhook delivery</h1>
@@ -95,11 +101,23 @@ internal static class ShopWebhookDelivery
                 <dt>Attempts</dt><dd data-testid="webhook-attempts">{detail.Attempts}</dd>
                 <dt>Receiver response</dt><dd data-testid="webhook-response">{response}</dd>
             </dl>
+            {receivers}
             {message}
             {explanation}
             {form}
             <p><a href="/orders/{detail.OrderId:D}">View linked order</a></p>
             """, wide: true);
+    }
+
+    private static string ReceiverLine(Guid eventId, ReceiverOutcome receiver)
+    {
+        var response = receiver.HttpStatus is int status ? $"HTTP {status}" : "No HTTP response recorded";
+        return $"""
+            <li data-testid="webhook-related">
+                <a href="/webhooks/{receiver.SubscriptionId:D}/deliveries/{eventId:D}">{ShopWebhooks.Name(receiver.DestinationKey)}</a>
+                · {ShopBasket.Encode(receiver.State)} · Attempts {receiver.Attempts} · {response}
+            </li>
+            """;
     }
 
     private static string GuidanceText(string code) => code switch
@@ -112,7 +130,7 @@ internal static class ShopWebhookDelivery
     };
 
     private sealed record DeliveryDetail(Guid EventId, Guid OrderId, string DestinationKey, string EventType,
-        int Attempts, string State, int? HttpStatus)
+        int Attempts, string State, int? HttpStatus, ReceiverOutcome[] Related)
     {
         internal DeliveryHelpRequest Snapshot() => new(State, Attempts, HttpStatus switch
         {
@@ -123,4 +141,6 @@ internal static class ShopWebhookDelivery
             _ => "other"
         });
     }
+
+    private sealed record ReceiverOutcome(Guid SubscriptionId, string DestinationKey, int Attempts, string State, int? HttpStatus);
 }
