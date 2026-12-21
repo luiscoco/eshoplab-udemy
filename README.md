@@ -1,27 +1,36 @@
-# Unify basket checkout and order screens
+# Trace a shopping-agent run from storefront to logs
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 33 · Lecture 180 · Checkpoint `41-03`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Correlate a live result with the Shopping Agent completion event.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/41-02-agent-execution-budgets) · [Lesson walkthrough](docs/lessons/41-03.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Follow one real recommendation through the storefront, the .NET endpoint, and the Agents SDK worker. Find the server-generated run ID in the response and use it to identify the matching structured completion event.
+
+1. Read `ShoppingEndpoint.Recommend`. The ID is generated after input validation and the service measures elapsed wall-clock time.
+2. Expand **Run details** in the storefront. Copy the run ID and match it in the Shopping Agent console in Aspire.
+3. Compare the outcome, elapsed milliseconds, model turns and Catalog tool calls. Failed runs carry the same ID in the Problem Details response.
+4. Inspect the event template to see which operational fields are emitted. Shopper questions, tool arguments, model payloads, and credentials stay outside the completion event.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
-## What to look for
+Use the evaluation cases from lecture 178 and the constrained run from lecture 179 to compare `matched`, `no_match`, and `tool_limit`. A global rate limiter can reject traffic before a recommendation starts.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+## Copyable coding-agent prompt
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Correlate the storefront response and the Shopping Agent completion event with a server-generated run ID. Return it alongside duration on successful responses and in Problem Details when an accepted run fails. Emit outcome and execution counts while keeping request and model content out of the completion event.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Architecture
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Architecture diagram for Trace a shopping-agent run from storefront to logs](docs/screenshots/agentic/41-03-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Trace a shopping-agent run from storefront to logs](docs/screenshots/agentic/41-03-verified-output.png)
