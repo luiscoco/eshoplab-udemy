@@ -1,27 +1,47 @@
-# Unify basket checkout and order screens
+# Trace an agentic shopping request
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 32 · Lecture 174 · Checkpoint `40-01`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Follow a shopping question through model choice, tool dispatch, live Catalog reads and a grounded result.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/56c25d94c5e42243ac2f53abfa0811abbd549d13) · [Lesson walkthrough](docs/lessons/40-01.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Trace the existing .NET fixture before installing the hosted runtime. The fixture makes a predictable sequence of calls to the running Catalog and produces the same storefront response shape as the hosted checkpoint.
+
+1. Follow `ShoppingAgent.Recommend` into `IShoppingSession.NextAsync`.
+2. Compare the candidate IDs from `search_products` with the records verified by `get_product_details`.
+3. Follow `ShoppingReply` to the Blazor component. The product list and total come from the verified records.
+
+Use the normal local shop startup with the user-secret parameters described in the storefront guide. Turn on the optional agent and enable the Catalog seed.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+$env:Agent__Enabled = 'true'
+$env:Agent__Provider = 'Fixture'
+$env:CatalogSeed__Enabled = 'true'
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
-## What to look for
+Open `http://localhost:5180/assistant`, load the mug and notebook example, and submit it. The provider should read `Local fixture`. Expand the tool trace to see searches and detail calls. To inspect the service contract directly, make the same request in a second terminal.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+```powershell
+$body = @{question='Find a mug and a notebook under 30 euros';budgetMinor=3000} | ConvertTo-Json
+Invoke-RestMethod http://localhost:5194/api/v1/recommendations -Method Post -ContentType application/json -Body $body
+```
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Inspect `provider`, `modelTurns`, `trace`, `products`, and `totalMinor`. Verify each product at `GET /api/v1/products/{id}` on the running Catalog and check the sum in cents. Try a zero budget to see HTTP 400 before the model session starts.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Copyable coding-agent prompt
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+Trace the eShopLab fixture from the storefront through the recommendation API to the live Catalog. Locate the HTTP contract, model session, tool dispatch, and result validation. Verify the trace and product prices and identify which interface a hosted implementation needs to preserve.
+
+## Architecture
+
+![Architecture diagram for Trace an agentic shopping request](docs/screenshots/agentic/40-01-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Trace an agentic shopping request](docs/screenshots/agentic/40-01-verified-output.png)
