@@ -9,6 +9,9 @@ internal sealed class ShoppingRollout(IConfiguration configuration)
 {
     internal string? BlockReason(ClaimsPrincipal shopper)
     {
+        if (configuration["ShoppingRollout:ControlFile"] is { } path && !AllowsNewRuns(path))
+            return "paused";
+
         var setting = configuration["ShoppingRollout:Percent"];
         var percent = 100;
         if (setting is not null && (!int.TryParse(setting, out percent) || percent is < 0 or > 100))
@@ -22,8 +25,20 @@ internal sealed class ShoppingRollout(IConfiguration configuration)
         return bucket < percent ? null : "outside_cohort";
     }
 
-    internal const string UnavailableMessage = "Shopping Assistant is outside your current preview.";
+    private static bool AllowsNewRuns(string path)
+    {
+        if (!Path.IsPathFullyQualified(path)) return false;
+        try
+        {
+            return string.Equals(File.ReadAllText(path).Trim(), "running", StringComparison.Ordinal);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return false;
+        }
+    }
 }
 
-internal sealed class ShoppingRolloutBlockedException()
-    : Exception(ShoppingRollout.UnavailableMessage);
+internal sealed class ShoppingRolloutBlockedException(string reason) : Exception(
+    reason == "paused" ? "Shopping Assistant is paused. You can still shop in the catalog."
+                       : "Shopping Assistant is outside your current preview.");

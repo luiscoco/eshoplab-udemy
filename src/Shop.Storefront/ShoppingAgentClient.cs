@@ -48,8 +48,8 @@ internal sealed class ShoppingAgentClient : IDisposable
     private Task<TReply> RunShopping<TReply>(string path, object request, ClaimsPrincipal shopper, CancellationToken ct)
         where TReply : class
     {
-        if (_rollout.BlockReason(shopper) is not null)
-            throw new ShoppingRolloutBlockedException();
+        if (_rollout.BlockReason(shopper) is { } reason)
+            throw new ShoppingRolloutBlockedException(reason);
 
         return Run<TReply>(path, request, ct);
     }

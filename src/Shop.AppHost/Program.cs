@@ -54,6 +54,8 @@ if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparis
     storefront.WithEnvironment("ShoppingAgentUrl", agent.GetEndpoint("http"))
         .WithEnvironment("ShoppingRollout__Percent", builder.Configuration["ShoppingRollout:Percent"] ?? "100")
         .WaitFor(agent);
+    if (builder.Configuration["ShoppingRollout:ControlFile"] is { } rolloutControl)
+        storefront.WithEnvironment("ShoppingRollout__ControlFile", rolloutControl);
 }
 
 var storefrontSecret = builder.AddParameter("storefrontSecret", secret: true);
