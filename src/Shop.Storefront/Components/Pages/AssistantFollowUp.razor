@@ -1,6 +1,8 @@
 @page "/assistant/follow-up"
 @rendermode InteractiveServer
 @using Shop.Agent.Contracts
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider Authentication
 @inject ShoppingAgentClient AgentClient
 @inject ShopCatalogClient Catalog
 @implements IDisposable
@@ -94,6 +96,7 @@
         @if (error is not null)
         {
             <p role="alert">@error</p>
+            <a href="/products">Browse the catalog</a>
         }
     </section>
 </div>
@@ -161,7 +164,8 @@
         busy = true;
         try
         {
-            var reply = await AgentClient.ProposeGoalChange(request, cancellation.Token);
+            var shopper = (await Authentication.GetAuthenticationStateAsync()).User;
+            var reply = await AgentClient.ProposeGoalChange(request, shopper, cancellation.Token);
             if (reply is { Provider: "OpenAI Agents SDK", ModelTurns: 1, Change: { } change })
                 pending = goal.Apply(change);
             if (pending is null)
@@ -169,6 +173,7 @@
             else
                 proposalProvider = $"{reply.Provider} · {reply.Model}";
         }
+        catch (ShoppingRolloutBlockedException ex) { error = ex.Message; }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException ||
             ex is OperationCanceledException && !cancellation.IsCancellationRequested)
         {
@@ -199,10 +204,12 @@
         busy = searching = true;
         try
         {
-            var reply = await AgentClient.Recommend(active.ToSearch(), cancellation.Token);
+            var shopper = (await Authentication.GetAuthenticationStateAsync()).User;
+            var reply = await AgentClient.Recommend(active.ToSearch(), shopper, cancellation.Token);
             verified = await ShoppingGoalResults.Verify(active, reply, Catalog, cancellation.Token);
             result = reply;
         }
+        catch (ShoppingRolloutBlockedException ex) { error = ex.Message; }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException ||
             ex is OperationCanceledException && !cancellation.IsCancellationRequested)
         {

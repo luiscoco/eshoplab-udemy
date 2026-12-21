@@ -51,7 +51,9 @@ if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparis
         agent.WithEnvironment("Agent__SdkUrl", sdk.GetEndpoint("http")).WaitFor(sdk);
         hostedAgent = agent;
     }
-    storefront.WithEnvironment("ShoppingAgentUrl", agent.GetEndpoint("http")).WaitFor(agent);
+    storefront.WithEnvironment("ShoppingAgentUrl", agent.GetEndpoint("http"))
+        .WithEnvironment("ShoppingRollout__Percent", builder.Configuration["ShoppingRollout:Percent"] ?? "100")
+        .WaitFor(agent);
 }
 
 var storefrontSecret = builder.AddParameter("storefrontSecret", secret: true);

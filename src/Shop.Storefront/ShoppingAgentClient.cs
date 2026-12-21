@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Claims;
 using Shop.Agent.Contracts;
 
 namespace Shop.Storefront;
@@ -6,9 +7,11 @@ namespace Shop.Storefront;
 internal sealed class ShoppingAgentClient : IDisposable
 {
     private readonly HttpClient? _client;
+    private readonly ShoppingRollout _rollout;
 
-    public ShoppingAgentClient(IConfiguration configuration)
+    public ShoppingAgentClient(IConfiguration configuration, ShoppingRollout rollout)
     {
+        _rollout = rollout;
         if (Uri.TryCreate(configuration["ShoppingAgentUrl"], UriKind.Absolute, out var address)
             && address.Scheme is "http" or "https")
         {
@@ -24,8 +27,8 @@ internal sealed class ShoppingAgentClient : IDisposable
 
     public bool Enabled => _client is not null;
 
-    public Task<ShoppingReply> Recommend(ShoppingRequest request, CancellationToken ct) =>
-        Run<ShoppingReply>("/api/v1/recommendations", request, ct);
+    public Task<ShoppingReply> Recommend(ShoppingRequest request, ClaimsPrincipal shopper, CancellationToken ct) =>
+        RunShopping<ShoppingReply>("/api/v1/recommendations", request, shopper, ct);
 
     public Task<OrderHelpReply> Explain(OrderHelpRequest request, CancellationToken ct) =>
         Run<OrderHelpReply>("/api/v1/order-help", request, ct);
@@ -39,8 +42,17 @@ internal sealed class ShoppingAgentClient : IDisposable
     public Task<DeliveryHelpReply> ExplainDelivery(DeliveryHelpRequest request, CancellationToken ct) =>
         Run<DeliveryHelpReply>("/api/v1/delivery-help", request, ct);
 
-    public Task<ShoppingGoalChangeReply> ProposeGoalChange(ShoppingGoalChangeRequest request, CancellationToken ct) =>
-        Run<ShoppingGoalChangeReply>("/api/v1/shopping-goal/change", request, ct);
+    public Task<ShoppingGoalChangeReply> ProposeGoalChange(ShoppingGoalChangeRequest request, ClaimsPrincipal shopper, CancellationToken ct) =>
+        RunShopping<ShoppingGoalChangeReply>("/api/v1/shopping-goal/change", request, shopper, ct);
+
+    private Task<TReply> RunShopping<TReply>(string path, object request, ClaimsPrincipal shopper, CancellationToken ct)
+        where TReply : class
+    {
+        if (_rollout.BlockReason(shopper) is not null)
+            throw new ShoppingRolloutBlockedException();
+
+        return Run<TReply>(path, request, ct);
+    }
 
     private async Task<TReply> Run<TReply>(string path, object request, CancellationToken ct) where TReply : class
     {
