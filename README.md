@@ -1,27 +1,40 @@
-# Unify basket checkout and order screens
+# Reject stale and duplicate basket approvals
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 34 · Lecture 183 · Checkpoint `42-03`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Verify that two reviewed approvals based on one basket version can apply only one addition.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/42-02-approve-agent-basket-change) · [Lesson walkthrough](docs/lessons/42-03.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Start from the approval checkpoint, `step/42-02-approve-agent-basket-change`. Use an isolated development shopper with an empty basket.
+
+1. Sign in once. Open two recommendation reviews in separate tabs while both refer to the same basket version.
+2. Approve the first review. Verify one additional unit of each proposed product.
+3. Approve the earlier review in the second tab. The Storefront returns HTTP 409 and asks for a fresh draft.
+4. Open the current basket and verify the quantities and total are still those from the first update.
+
+The Storefront makes an early version check for a clear response. The Basket API's conditional write remains the final authority when submissions overlap. Clearing a paid basket advances its version, so an empty basket after checkout cannot reuse the initial empty version.
+
+### Browser check
+
+Set `ESHOP_SHOPPER_PASSWORD` for the isolated development shopper before running this check. Set `ESHOP_EXPECTED_AGENT_PROVIDER` to `Local fixture` to run it without a model key.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+node tests/agent/approve-basket.cjs
 ```
 
-## What to look for
+## Copyable coding-agent prompt
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+Exercise two ordinary shopper approval forms based on the same basket version. Verify that only one addition is applied, that the earlier review receives a clear conflict, and that the basket quantities remain one each after the conflict.
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+## Architecture
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+![Architecture diagram for Reject stale and duplicate basket approvals](docs/screenshots/agentic/42-03-architecture.png)
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+## Verified output
+
+![Verified workshop output for Reject stale and duplicate basket approvals](docs/screenshots/agentic/42-03-verified-output.png)
