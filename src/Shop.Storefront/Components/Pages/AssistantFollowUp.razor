@@ -118,6 +118,18 @@
     private ShoppingReply? result;
     private ShopProduct[]? verified;
 
+    protected override void OnInitialized() => Authentication.AuthenticationStateChanged += AuthenticationChanged;
+
+    private void AuthenticationChanged(Task<AuthenticationState> state)
+    {
+        _ = InvokeAsync(() =>
+        {
+            Discard();
+            ClearResults();
+            StateHasChanged();
+        });
+    }
+
     protected override void OnAfterRender(bool firstRender)
     {
         if (!firstRender) return;
@@ -233,6 +245,7 @@
 
     public void Dispose()
     {
+        Authentication.AuthenticationStateChanged -= AuthenticationChanged;
         cancellation.Cancel();
         cancellation.Dispose();
     }

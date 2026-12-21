@@ -23,6 +23,7 @@ async function shot(page, name) {
 async function ask(page) {
   const example = page.getByRole('button',{name:/Try a mug and notebook/});
   await example.click({timeout:25_000});
+  await page.waitForFunction(()=>document.querySelector('#assistant-question')?.value.includes('mug and a notebook'));
   await page.getByRole('button',{name:'Find products',exact:true}).click();
 }
 
