@@ -26,6 +26,7 @@ public sealed record PaymentRequest(bool Decline);
 public sealed record PaymentResult(bool Approved);
 public sealed record PaidOrder(string Owner, string BasketVersion);
 public sealed record ShippedOrder(string Owner);
+public sealed record SupportAnalysisRequest(Guid CaseId);
 
 public static class Broker
 {
@@ -38,11 +39,13 @@ public static class Broker
     public const string PaymentResultTopic = "payments.result.v1";
     public const string PaidTopic = "orders.paid.v1";
     public const string ShippedTopic = "orders.shipped.v1";
+    public const string SupportAnalysisTopic = "support.analysis-requested.v1";
     public const string OrdersQueue = "orders.workflow.v2";
     public const string InventoryQueue = "catalog.inventory.v2";
     public const string PaymentQueue = "payments.authorization.v2";
     public const string BasketQueue = "basket.paid.v2";
     public const string WebhooksQueue = "webhooks.notifications.v2";
+    public const string SupportAnalysisQueue = "orders.support-analysis.v1";
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private static readonly Dictionary<string, string[]> Bindings = new()
@@ -52,6 +55,7 @@ public static class Broker
         [PaymentQueue] = [PaymentRequestTopic],
         [BasketQueue] = [PaidTopic],
         [WebhooksQueue] = [PaidTopic, ShippedTopic],
+        [SupportAnalysisQueue] = [SupportAnalysisTopic],
     };
 
     public static ConnectionFactory Factory(IConfiguration configuration) => new()

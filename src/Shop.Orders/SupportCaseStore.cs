@@ -1,6 +1,9 @@
+using System.Diagnostics;
+using System.Text.Json;
 using Npgsql;
+using Shop.Messaging;
 
-internal sealed class SupportCaseStore(NpgsqlDataSource data)
+internal sealed class SupportCaseStore(NpgsqlDataSource data, IConfiguration configuration)
 {
     public async Task Initialize(CancellationToken ct)
     {
@@ -11,7 +14,13 @@ internal sealed class SupportCaseStore(NpgsqlDataSource data)
                 order_status text NOT NULL,
                 opened_at timestamptz NOT NULL DEFAULT now(),
                 resolution text
-            )
+            );
+            CREATE TABLE IF NOT EXISTS shop_support_analysis (
+                case_id uuid PRIMARY KEY REFERENCES shop_support_cases(id),
+                state text NOT NULL DEFAULT 'Queued' CHECK (state IN ('Queued','Running','Completed','Failed')),
+                attempts integer NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 3),
+                guidance text, provider text, model text, tool_calls integer
+            );
             """);
         await schema.ExecuteNonQueryAsync(ct);
     }
@@ -20,13 +29,24 @@ internal sealed class SupportCaseStore(NpgsqlDataSource data)
     {
         await using (var connection = await data.OpenConnectionAsync(ct))
         {
-            await using var command = CheckoutStorage.Command(connection, null, """
+            await using var tx = await connection.BeginTransactionAsync(ct);
+            await using var command = CheckoutStorage.Command(connection, tx, """
                 INSERT INTO shop_support_cases(id,order_id,order_status)
                 SELECT $3,id,status FROM shop_orders
                 WHERE owner=$1 AND id=$2 AND status='Shipped'
-                ON CONFLICT (order_id) DO NOTHING
+                ON CONFLICT (order_id) DO NOTHING RETURNING id
                 """, shopper, orderId, Guid.NewGuid());
-            await command.ExecuteNonQueryAsync(ct);
+            if (await command.ExecuteScalarAsync(ct) is Guid caseId &&
+                configuration.GetValue<bool>("SupportAnalysis:Enabled"))
+            {
+                await using var job = CheckoutStorage.Command(connection, tx,
+                    "INSERT INTO shop_support_analysis(case_id) VALUES($1)", caseId);
+                await job.ExecuteNonQueryAsync(ct);
+                await OrderWorkflow.Enqueue(connection, tx,
+                    new ShopEvent(Guid.NewGuid(), orderId, Broker.SupportAnalysisTopic, Activity.Current?.Id,
+                        JsonSerializer.SerializeToElement(new SupportAnalysisRequest(caseId), Broker.Json)), ct);
+            }
+            await tx.CommitAsync(ct);
         }
         return await FindOwned(shopper, orderId, ct);
     }

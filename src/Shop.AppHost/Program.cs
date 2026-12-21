@@ -82,6 +82,7 @@ var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.cspr
     .WithEnvironment("BasketUrl", basket.GetEndpoint("http"));
 orders.WithReference(broker).WaitFor(broker);
 orders.WithEnvironment("OrderWorkflow__GraceSeconds", builder.Configuration["OrderWorkflow:GraceSeconds"] ?? "0");
+orders.WithEnvironment("SupportAnalysis__Enabled", builder.Configuration["SupportAnalysis:Enabled"] ?? "false");
 
 builder.AddDotnetProject("payment-processor", "../Shop.Payment/Shop.Payment.csproj")
     .WithReference(broker).WaitFor(broker);
