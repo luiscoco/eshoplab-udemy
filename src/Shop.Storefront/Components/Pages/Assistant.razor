@@ -45,14 +45,18 @@ else
             else if (result is { } reply)
             {
                 <div class="assistant-result-heading">
-                    <h2>@(reply.Status == "matched" ? "Under your budget" : "No verified match")</h2>
+                    <h2>@ResultHeading(reply.Status)</h2>
                     @if (reply.Status == "matched")
                     {
                         <strong data-testid="assistant-total">@ShopCatalogClient.Price(reply.TotalMinor, "EUR")</strong>
                     }
                 </div>
                 <p class="assistant-provider" data-testid="assistant-provider">@reply.Provider · @reply.Model</p>
-                @if (reply.Products.Length == 0)
+                @if (reply.Status == "tool_limit")
+                {
+                    <p>The assistant reached its search limit. Try a more specific request or <a href="/products">browse the catalog</a>.</p>
+                }
+                else if (reply.Products.Length == 0)
                 {
                     <p>Try a different product or budget. <a href="/products">Browse all products</a>.</p>
                 }
@@ -97,6 +101,13 @@ else
     private bool interactive;
     private string? error;
     private ShoppingReply? result;
+
+    private static string ResultHeading(string status) => status switch
+    {
+        "matched" => "Under your budget",
+        "tool_limit" => "Search limit reached",
+        _ => "No verified match"
+    };
 
     protected override void OnAfterRender(bool firstRender)
     {

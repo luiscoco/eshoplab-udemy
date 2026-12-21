@@ -40,6 +40,8 @@ if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparis
             .WithHttpHealthCheck("/health")
             .WithEnvironment("CATALOG_URL", catalog.GetEndpoint("http"))
             .WithEnvironment("OPENAI_MODEL", builder.Configuration["Agent:Model"] ?? "gpt-5.4-mini")
+            .WithEnvironment("SHOP_AGENT_MAX_TURNS", builder.Configuration["Agent:MaxModelTurns"] ?? "8")
+            .WithEnvironment("SHOP_AGENT_MAX_CATALOG_CALLS", builder.Configuration["Agent:MaxCatalogCalls"] ?? "9")
             .WithEnvironment("OPENAI_API_KEY", builder.AddParameter("openaiApiKey", secret: true))
             .WaitFor(catalog);
         agent.WithEnvironment("Agent__SdkUrl", sdk.GetEndpoint("http")).WaitFor(sdk);

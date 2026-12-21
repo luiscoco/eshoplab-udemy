@@ -29,6 +29,16 @@ log = logging.getLogger(__name__)
 Query = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
 
+@dataclass(frozen=True)
+class RunLimits:
+    turns: int = MAX_TURNS
+    catalog_calls: int = MAX_CALLS
+
+    def __post_init__(self):
+        if not 1 <= self.turns <= MAX_TURNS or not 1 <= self.catalog_calls <= MAX_CALLS:
+            raise ValueError(f"Configure 1 to {MAX_TURNS} model turns and 1 to {MAX_CALLS} Catalog tool calls.")
+
+
 class ShoppingRequest(BaseModel):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     budgetMinor: int = Field(ge=100, le=100_000)
@@ -77,13 +87,14 @@ class ShoppingReply(BaseModel):
 @dataclass
 class CatalogContext:
     catalog: httpx2.AsyncClient
+    max_calls: int = MAX_CALLS
     seen: set[UUID] = field(default_factory=set)
     verified: dict[UUID, Product] = field(default_factory=dict)
     trace: list[ToolTrace] = field(default_factory=list)
     tool_limit: bool = False
 
     def can_call(self) -> bool:
-        self.tool_limit = len(self.trace) >= MAX_CALLS
+        self.tool_limit = len(self.trace) >= self.max_calls
         return not self.tool_limit
 
     def record(self, name: str, argument: str, matches: list[Product], started: float) -> str:
@@ -157,6 +168,10 @@ def build_reply(request: ShoppingRequest, context: CatalogContext, ids: list[UUI
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     model = os.environ.get("OPENAI_MODEL", "gpt-5.4-mini")
+    app.state.limits = RunLimits(
+        turns=int(os.environ.get("SHOP_AGENT_MAX_TURNS", str(MAX_TURNS))),
+        catalog_calls=int(os.environ.get("SHOP_AGENT_MAX_CATALOG_CALLS", str(MAX_CALLS))),
+    )
     # Aspire supplies a service certificate directory. The hosted client needs public roots.
     tls = ssl.create_default_context(cafile=certifi.where())
     hosted_transport = httpx2.AsyncClient(verify=tls, timeout=22)
@@ -200,15 +215,16 @@ async def health():
 @app.post("/recommendations")
 async def recommend(request: ShoppingRequest, http: Request) -> ShoppingReply:
     state = http.app.state
-    context = CatalogContext(state.catalog)
+    limits = state.limits
+    context = CatalogContext(state.catalog, max_calls=limits.catalog_calls)
     try:
         async with asyncio.timeout(44):
             result = await Runner.run(state.agent, input=request.model_dump_json(), context=context,
-                                      max_turns=MAX_TURNS, run_config=state.config)
+                                      max_turns=limits.turns, run_config=state.config)
         return build_reply(request, context, result.final_output.product_ids, state.model, len(result.raw_responses))
     except MaxTurnsExceeded:
         context.tool_limit = True
-        return build_reply(request, context, [], state.model, MAX_TURNS)
+        return build_reply(request, context, [], state.model, limits.turns)
     except TimeoutError:
         raise HTTPException(504, "The agent exceeded its deadline.") from None
     except Exception as error:

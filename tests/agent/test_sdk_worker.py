@@ -11,7 +11,7 @@ from agents.tool_context import ToolContext
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "Shop.Agent.Sdk"))
 
-from worker import (CatalogContext, MAX_CALLS, Product, ShoppingRequest, build_reply,
+from worker import (CatalogContext, MAX_CALLS, Product, RunLimits, ShoppingRequest, build_reply,
                     get_product_details, search_products)
 
 
@@ -65,6 +65,24 @@ class ShoppingSdkTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.invoke(search_products, query="mug"), "Catalog call limit reached.")
         self.assertTrue(self.context.tool_limit)
         self.assertEqual(len(self.requests), MAX_CALLS)
+
+    async def test_tightened_catalog_limit_blocks_detail_and_discards_selection(self):
+        self.context.max_calls = RunLimits(turns=2, catalog_calls=1).catalog_calls
+        await self.invoke(search_products, query="mug")
+        exhausted = await self.invoke(get_product_details, id=str(MUG))
+        self.assertEqual(exhausted, "Catalog call limit reached.")
+        self.assertEqual(len(self.requests), 1)
+        request = ShoppingRequest(question="Find a mug", budgetMinor=3000)
+        reply = build_reply(request, self.context, [MUG], "test-model", 2)
+        self.assertEqual(reply.status, "tool_limit")
+        self.assertEqual(reply.products, [])
+        self.assertEqual(reply.totalMinor, 0)
+
+    def test_run_limits_reject_configuration_outside_the_workshop_ceiling(self):
+        for turns, calls in ((0, 1), (9, 1), (1, 0), (1, 10)):
+            with self.subTest(turns=turns, catalog_calls=calls):
+                with self.assertRaises(ValueError):
+                    RunLimits(turns, calls)
 
     async def test_budget_is_strict_and_selection_must_be_verified_and_unique(self):
         self.context.verified[MUG] = self.product
