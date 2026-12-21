@@ -15,6 +15,7 @@ builder.Services.AddHttpClient<ShopCatalogClient>(client =>
 builder.Services.AddHttpClient("catalog-operator", client =>
     client.BaseAddress = new Uri(builder.Configuration["CatalogUrl"]!));
 builder.Services.AddSingleton<ShoppingAgentClient>();
+builder.Services.AddSingleton<AssistantBasketTickets>();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -39,6 +40,7 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapAccount();
 app.MapBasket();
+app.MapAssistantBasket();
 app.MapCheckout();
 app.MapCatalogOperator();
 app.MapOrderOperator();
