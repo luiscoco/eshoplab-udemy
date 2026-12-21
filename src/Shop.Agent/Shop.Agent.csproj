@@ -9,6 +9,7 @@
     <Compile Include="../../contracts/agent/v1/Shopping.cs" Link="Contracts/Shopping.cs" />
     <Compile Include="../../contracts/agent/v1/OrderHelp.cs" Link="Contracts/OrderHelp.cs" />
     <Compile Include="../../contracts/agent/v1/Fulfillment.cs" Link="Contracts/Fulfillment.cs" />
+    <Compile Include="../../contracts/agent/v1/ProductComparison.cs" Link="Contracts/ProductComparison.cs" />
     <InternalsVisibleTo Include="Shop.Agent.Checks" />
   </ItemGroup>
 </Project>

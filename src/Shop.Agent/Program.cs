@@ -58,5 +58,7 @@ if (hosted)
         .RequireRateLimiting("recommendations");
     app.MapPost("/api/v1/fulfillment-triage", FulfillmentEndpoint.Prioritize)
         .RequireRateLimiting("recommendations");
+    app.MapPost("/api/v1/compare-products", ProductComparisonEndpoint.Compare)
+        .RequireRateLimiting("recommendations");
 }
 app.Run();

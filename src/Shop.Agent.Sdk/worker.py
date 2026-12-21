@@ -24,6 +24,7 @@ from openai import AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from order_help import OrderContext, OrderHelpRequest, build_order_agent
 from fulfillment import FulfillmentContext, FulfillmentRequest, build_fulfillment_agent
+from product_comparison import ComparisonContext, ComparisonRequest, build_comparison_agent
 
 MAX_TURNS = 8
 MAX_CALLS = 9
@@ -187,6 +188,7 @@ async def lifespan(app: FastAPI):
         app.state.model = model
         app.state.order_agent = build_order_agent(model)
         app.state.fulfillment_agent = build_fulfillment_agent(model)
+        app.state.comparison_agent = build_comparison_agent(model)
         app.state.agent = Agent[CatalogContext](
             name="eShopLab Shopping Assistant", model=model,
             instructions=(
@@ -272,6 +274,26 @@ async def prioritize_fulfillment(request: FulfillmentRequest, http: Request):
     except Exception as error:
         log.warning("Fulfillment SDK run failed (%s).", type(error).__name__)
         raise HTTPException(503, "The agent could not complete its run.") from None
+
+
+@app.post("/compare-products")
+async def compare_products(request: ComparisonRequest, http: Request):
+    state = http.app.state
+    context = ComparisonContext(request)
+    try:
+        async with asyncio.timeout(38):
+            result = await Runner.run(state.comparison_agent, input="Compare the selected Catalog pair.",
+                                      context=context, max_turns=3, run_config=state.config)
+        if context.specialist_evidence is None or result.final_output != context.specialist_evidence:
+            raise ValueError("The lead output must match the specialist evidence.")
+        return dict(evidence=result.final_output.model_dump(), provider="OpenAI Agents SDK", model=state.model,
+                    leadTurns=len(result.raw_responses), specialistTurns=context.specialist_turns,
+                    specialistRuns=context.specialist_runs, catalogReads=context.reads)
+    except TimeoutError:
+        raise HTTPException(504, "The comparison run exceeded its deadline.") from None
+    except Exception as error:
+        log.warning("Comparison SDK run failed (%s).", type(error).__name__)
+        raise HTTPException(503, "The comparison run could not complete.") from None
 
 
 if __name__ == "__main__":
