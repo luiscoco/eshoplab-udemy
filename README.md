@@ -1,27 +1,27 @@
-# Unify basket checkout and order screens
+# Prioritize paid orders with the OpenAI Agents SDK
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 36 · Lecture 188 · Checkpoint `44-02`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Run a live agent with a single read-only view of the fulfillment candidates.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/44-01-build-fulfillment-review) · [Lesson walkthrough](docs/lessons/44-02.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
-```
+Follow the hosted worker setup in [Lecture 43-02](docs/lessons/43-02.md) so the worker starts with a local OpenAI credential. Begin with two simulated paid orders whose unit counts differ. Open **Fulfillment review** in the operator browser.
 
-## What to look for
+## Workshop prompt
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+Add a form that lets the operator choose **Oldest paid order** or **Fewest units, then oldest**. Pass the selected rule to a hosted agent. Give its one read-only tool access to queue positions and unit counts from the bounded review. Accept the returned position only when it matches the rule and the recorded tool run. Keep the ordinary queue usable if guidance is unavailable.
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+The session token and order IDs stay in the Storefront. Queue positions identify rows within one review. The Agents SDK receives the chosen rule and can read the projected rows by calling its tool. Review the rendered provider, model, number of turns, and one tool call. Both orders should still appear as **Paid** afterwards.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Architecture
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Architecture diagram for Prioritize paid orders with the OpenAI Agents SDK](docs/screenshots/agentic/44-02-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Prioritize paid orders with the OpenAI Agents SDK](docs/screenshots/agentic/44-02-verified-output.png)
