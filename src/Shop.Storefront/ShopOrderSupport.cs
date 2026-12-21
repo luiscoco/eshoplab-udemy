@@ -41,11 +41,21 @@ internal static class ShopOrderSupport
             guidance = null;
         }
 
+        OwnedOrder? current;
+        try { current = await ReadOwnedOrder(id, http, clients, ct); }
+        catch (Exception error) when (error is HttpRequestException or JsonException)
+        {
+            return Results.Problem("Order support could not refresh the order.", statusCode: 503);
+        }
+        if (current is null) return Results.NotFound();
+        if (current.Status != order.Status)
+            return Page(current, http, anti, canAsk: true, notice: "The order status changed during the request. The latest status is shown.");
+
         if (guidance is null || !request.Allows(guidance.Guidance) || guidance.ToolCalls != 1
             || guidance.ModelTurns is < 2 or > 3)
-            return Page(order, http, anti, canAsk: true, notice: "Hosted guidance is unavailable. Use the verified status and order timeline.");
+            return Page(current, http, anti, canAsk: true, notice: "Hosted guidance is unavailable. Use the verified status and order timeline.");
 
-        return Page(order, http, anti, canAsk: true, guidance);
+        return Page(current, http, anti, canAsk: true, guidance);
     }
 
     private static async Task<OwnedOrder?> ReadOwnedOrder(Guid id, HttpContext http, IHttpClientFactory clients,
