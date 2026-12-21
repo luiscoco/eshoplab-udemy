@@ -1,0 +1,44 @@
+.follow-up-heading h1 {
+    margin-bottom: .35rem;
+}
+
+.follow-up-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: 1.15rem;
+    align-items: start;
+}
+
+.follow-up-panel {
+    border: 1px solid #d5dfd1;
+    border-radius: .55rem;
+    padding: 1.25rem;
+    background: #f3f5ef;
+    min-width: 0;
+}
+
+.follow-up-panel h2 {
+    margin-top: 0;
+    font: 600 1.45rem Georgia, serif;
+}
+
+.follow-up-panel fieldset, .follow-up-panel label, .follow-up-panel textarea {
+    display: block;
+    margin-bottom: .55rem;
+}
+
+.follow-up-panel fieldset {
+    border: 0;
+    padding: 0;
+}
+
+.follow-up-panel label:has(input[type=checkbox]) {
+    display: inline-flex;
+    margin-right: .9rem;
+    align-items: center;
+    gap: .3rem;
+}
+
+.follow-up-panel .shop-action {
+    margin-top: .55rem;
+}

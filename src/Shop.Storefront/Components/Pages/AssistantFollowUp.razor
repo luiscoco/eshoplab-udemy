@@ -1,0 +1,81 @@
+@page "/assistant/follow-up"
+@rendermode InteractiveServer
+@using Shop.Agent.Contracts
+
+<PageTitle>Shopping follow-ups · eShopLab</PageTitle>
+
+<header class="follow-up-heading">
+    <h1>Shopping follow-ups</h1>
+    <p><a href="/assistant">Back to Shopping Assistant</a></p>
+</header>
+
+<div class="follow-up-grid">
+    <form class="follow-up-panel" @onsubmit="SaveGoal" @onsubmit:preventDefault="true">
+        <h2>Set a shopping goal</h2>
+        <fieldset>
+            <legend>Product types</legend>
+            <label><input type="checkbox" @bind="wantMug" /> Mug</label>
+            <label><input type="checkbox" @bind="wantNotebook" /> Notebook</label>
+            <label><input type="checkbox" @bind="wantFlask" /> Flask</label>
+        </fieldset>
+        <label for="follow-up-budget">Budget limit (EUR)</label>
+        <input id="follow-up-budget" type="number" min="1" max="1000" step="0.01" @bind="budget" required />
+        <button class="shop-action" type="submit" disabled="@(!interactive)">Save shopping goal</button>
+    </form>
+
+    <section class="follow-up-panel" aria-live="polite">
+        <h2>Active shopping goal</h2>
+        @if (goal is null)
+        {
+            <p>Choose your product types and budget to start.</p>
+        }
+        else
+        {
+            <p data-testid="follow-up-products">Products: @string.Join(", ", goal.ProductTypes)</p>
+            <p data-testid="follow-up-active-budget">Budget: @ShopCatalogClient.Price(goal.BudgetMinor, "EUR")</p>
+        }
+        @if (error is not null)
+        {
+            <p role="alert">@error</p>
+        }
+    </section>
+</div>
+
+@code {
+    private bool wantMug = true;
+    private bool wantNotebook = true;
+    private bool wantFlask;
+    private decimal budget = 30;
+    private bool interactive;
+    private ShoppingGoal? goal;
+    private string? error;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!firstRender) return;
+        interactive = true;
+        StateHasChanged();
+    }
+
+    private void SaveGoal()
+    {
+        error = null;
+        if (budget is < 1 or > 1000)
+        {
+            error = "Enter a budget between 1 and 1000 EUR.";
+            return;
+        }
+
+        var products = new List<string>(3);
+        if (wantMug) products.Add("mug");
+        if (wantNotebook) products.Add("notebook");
+        if (wantFlask) products.Add("flask");
+        var candidate = new ShoppingGoal(products.ToArray(), (int)decimal.Round(budget * 100));
+        if (!candidate.IsValid())
+        {
+            error = "Choose at least one supported product type.";
+            return;
+        }
+        goal = candidate;
+    }
+}
