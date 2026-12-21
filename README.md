@@ -1,27 +1,32 @@
-# Unify basket checkout and order screens
+# Review an agent-generated basket draft
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 34 · Lecture 181 · Checkpoint `42-01`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Turn a verified recommendation into a read-only review for the signed-in shopper.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/41-03-trace-shopping-agent-runs) · [Lesson walkthrough](docs/lessons/42-01.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
-```
+Sign in as the sample shopper, ask for a mug and a notebook under €30, then select **Review basket draft**.
 
-## What to look for
+1. Follow the verified recommendation into the Storefront's shopper-bound draft.
+2. Read the review route. It validates the antiforgery token and opens the short-lived draft for the current shopper.
+3. Check current Catalog price and stock against the proposed addition and the current basket.
+4. Open **View current basket**. The review performed reads and left the basket in its original state.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+The review is part of the Storefront. The Agents SDK worker still has read-only Catalog tools. The signed-in basket uses the shopper's existing Keycloak session and Basket API.
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+## Copyable coding-agent prompt
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+Build a shopper-owned basket review from the verified recommendation. Use ASP.NET Core's time-limited data protection for the draft, validate the form, refresh Catalog prices and stock, and render the proposed addition. Verify the review leaves the basket intact.
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+## Architecture
+
+![Architecture diagram for Review an agent-generated basket draft](docs/screenshots/agentic/42-01-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Review an agent-generated basket draft](docs/screenshots/agentic/42-01-verified-output.png)
