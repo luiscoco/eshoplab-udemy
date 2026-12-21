@@ -58,7 +58,7 @@ internal static class ShopOrderSupport
         return Page(current, http, anti, canAsk: true, guidance);
     }
 
-    private static async Task<OwnedOrder?> ReadOwnedOrder(Guid id, HttpContext http, IHttpClientFactory clients,
+    internal static async Task<OwnedOrder?> ReadOwnedOrder(Guid id, HttpContext http, IHttpClientFactory clients,
         CancellationToken ct)
     {
         using var orders = await ShopCheckout.OrdersClient(http, clients);
@@ -100,6 +100,7 @@ internal static class ShopOrderSupport
         {message}
         {advice}
         {form}
+        {(order.Status == "Shipped" ? $"<p><a href=\"/orders/{order.Id:D}/case\">Report a missing shipment</a></p>" : "")}
         <p><a class="shop-action" href="/orders/{order.Id:D}">View order timeline</a></p>
         """);
     }
@@ -113,5 +114,5 @@ internal static class ShopOrderSupport
         _ => "Open the order timeline to see the events recorded for this order."
     };
 
-    private sealed record OwnedOrder(Guid Id, string Status);
+    internal sealed record OwnedOrder(Guid Id, string Status);
 }
