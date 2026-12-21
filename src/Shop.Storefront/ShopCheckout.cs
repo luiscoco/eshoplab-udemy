@@ -106,7 +106,7 @@ internal static class ShopCheckout
             var attempts = Math.Clamp(poll ?? 0, 0, 75);
             if ((order.Status is "Submitted" or "AwaitingValidation" or "StockConfirmed") && attempts < 75)
                 body.Append($"<script>setTimeout(() => location.replace('/orders/{id}?poll={attempts + 1}'), 1500)</script>");
-            body.Append("<p><a href=\"/orders\">Order history</a></p>");
+            body.Append($"<p><a href=\"/orders/{id:D}/support\">Get order help</a> · <a href=\"/orders\">Order history</a></p>");
             return ShopIdentity.Page("Order details", body.ToString(), wide: true);
         }).RequireAuthorization();
 
@@ -175,7 +175,7 @@ internal static class ShopCheckout
     private static string ReviewLine(Line line) =>
         $"<li><span>{ShopBasket.Encode(line.Name)} × {line.Quantity}</span><strong>{ShopBasket.Encode(ShopCatalogClient.Price(line.PriceMinor * (long)line.Quantity, line.Currency))}</strong></li>";
 
-    private static string DisplayStatus(string status) => status switch
+    internal static string DisplayStatus(string status) => status switch
     {
         "AwaitingValidation" => "Awaiting validation",
         "StockConfirmed" => "Stock confirmed",

@@ -42,6 +42,7 @@ app.MapAccount();
 app.MapBasket();
 app.MapAssistantBasket();
 app.MapCheckout();
+app.MapOrderSupport();
 app.MapCatalogOperator();
 app.MapOrderOperator();
 app.MapWebhookManagement();
