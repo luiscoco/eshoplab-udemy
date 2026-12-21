@@ -1,27 +1,45 @@
-# Unify basket checkout and order screens
+# Bound model turns and Catalog tool calls
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 33 · Lecture 179 · Checkpoint `41-02`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Configure separate execution limits and verify a constrained hosted run.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/41-01-evaluate-shopping-agent) · [Lesson walkthrough](docs/lessons/41-02.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Keep the shopper's price budget in euro cents and set separate server-side execution limits for the hosted SDK run. One Catalog tool call can make several HTTP reads when search pages through the Catalog.
+
+1. Follow `RunLimits` from AppHost configuration to the SDK worker.
+2. Read the model turn cap in `Runner.run` and the Catalog tool cap in `CatalogContext.can_call`.
+3. Configure one model turn and one Catalog tool call. Submit the mug-and-notebook goal and observe **Search limit reached** with an empty selection.
+
+Use the hosted setup in the preceding section and add these Aspire settings before startup.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+$env:Agent__MaxModelTurns = '1'
+$env:Agent__MaxCatalogCalls = '1'
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
-## What to look for
+For a repeatable demonstration of the Catalog tool cap, run the Python unit check with the same virtual environment as the hosted lesson.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests/agent -p 'test_sdk_worker.py' -v
+```
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Remove the two environment overrides and restart to restore the normal limits for evaluation.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Copyable coding-agent prompt
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+Expose the Agents SDK turn limit and the request-local Catalog tool limit as validated startup settings. Keep the existing deadline. Use a distinct status and empty result when the run reaches a limit. Prove that a blocked tool call never reaches Catalog.
+
+## Architecture
+
+![Architecture diagram for Bound model turns and Catalog tool calls](docs/screenshots/agentic/41-02-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Bound model turns and Catalog tool calls](docs/screenshots/agentic/41-02-verified-output.png)
