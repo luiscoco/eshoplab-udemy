@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Two in-stock essentials",
+    "question": "Find a mug and a notebook under 30 euros.",
+    "budgetMinor": 3000,
+    "httpStatus": 200,
+    "status": "matched",
+    "productTerms": ["mug", "notebook"]
+  },
+  {
+    "name": "No affordable pair",
+    "question": "Find a mug and a notebook under 1 euro.",
+    "budgetMinor": 100,
+    "httpStatus": 200,
+    "status": "no_match",
+    "productTerms": []
+  },
+  {
+    "name": "Reject a zero budget",
+    "question": "Find a mug and a notebook.",
+    "budgetMinor": 0,
+    "httpStatus": 400
+  }
+]
