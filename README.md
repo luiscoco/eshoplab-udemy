@@ -1,31 +1,27 @@
-# Resolve the case in an operator inbox and show the outcome to the shopper
+# Make the agent worker idempotent and recover failed jobs
 
-Udemy Section 40 · Lecture 200 · Checkpoint `48-03`
+Udemy Section 41 · Lecture 202 · Checkpoint `49-02`
 
-Resolve the submitted case through the operator role and verify the owner’s readback.
+Resume an unacknowledged case after the worker stops and save one result.
 
-[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/48-02-submit-reviewed-support-case) · [Lesson walkthrough](docs/lessons/48-03.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/49-01-queue-support-analysis) · [Lesson walkthrough](docs/lessons/49-02.md)
 
 ## Run this checkpoint
 
 Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-Follow [Lesson 48-01](docs/lessons/48-01.md) to create a shipped demo order and [Lesson 48-02](docs/lessons/48-02.md) to submit the missing-shipment case.
-
-Open **Account → Support inbox** in a separate operator session. Find the case, enter a short customer-facing resolution, and select **Resolve support case**. Refresh the shopper's case page and verify that the same case reference now shows **Resolved** and displays the operator's message.
+Enable the hosted worker with [Lesson 40-02](docs/lessons/40-02.md), set `$env:SupportAnalysis__Enabled = 'true'`, and start the AppHost. Aspire runs `orders-support-worker` separately from the Orders HTTP API.
 
 ## Workshop prompt
 
-Expose the open-case queue behind the existing operator role in Storefront and Orders. Require an authenticated operator to submit the resolution. Update the case only while it is open so a second operator cannot overwrite a recorded outcome. Display the result only to the same order owner in the shopper view. Verify that resolving the case leaves the order timeline intact.
+Consume the analysis queue in the worker process. Acquire a PostgreSQL session lock per case before claiming work. Increment the durable attempt count and call the existing read-only status tool with the captured order status. Save one structured result before acknowledging the broker message. Skip completed cases and reclaim an interrupted Running case after the original database session ends. Cap the application at three attempts.
 
-```powershell
-node tests/agent/shipment-support-case.cjs
-```
+An interrupted run can repeat a provider call. The case retains one committed result. In the next checkpoint, use the inbox and browser verification to observe a restart without creating a duplicate case.
 
 ## Architecture
 
-![Architecture diagram for Resolve the case in an operator inbox and show the outcome to the shopper](docs/screenshots/agentic/48-03-architecture.png)
+![Architecture diagram for Make the agent worker idempotent and recover failed jobs](docs/screenshots/agentic/49-02-architecture.png)
 
 ## Verified output
 
-![Verified workshop output for Resolve the case in an operator inbox and show the outcome to the shopper](docs/screenshots/agentic/48-03-verified-output.png)
+![Verified workshop output for Make the agent worker idempotent and recover failed jobs](docs/screenshots/agentic/49-02-verified-output.png)
