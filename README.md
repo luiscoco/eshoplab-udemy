@@ -1,29 +1,36 @@
-# Show progress and the completed analysis in the operator inbox
+# Decide whether to expand or roll back the agent rollout
 
-Udemy Section 41 · Lecture 203 · Checkpoint `49-03`
+Udemy Section 42 · Lecture 206 · Checkpoint `50-03`
 
-Show persisted analysis states and evidence while the human support case stays open.
+Measure forwards, blocks, completed calls, and latency during a rollout exercise.
 
-[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/49-02-recover-idempotent-support-worker) · [Lesson walkthrough](docs/lessons/49-03.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/50-02-pause-shopping-assistant) · [Lesson walkthrough](docs/lessons/50-03.md)
 
 ## Run this checkpoint
 
 Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-Follow [Lesson 49-02](docs/lessons/49-02.md) for the hosted worker settings and [Lesson 48-03](docs/lessons/48-03.md) for the simulated shipment support workflow.
-
-Open the operator inbox and use **Refresh inbox** to read the case's persisted analysis. The case stays open for human review. The analysis panel shows the attempt count and, after completion, the verified suggestion and provider.
+Set up the real provider using [Lesson 40-02](docs/lessons/40-02.md) and the control file using [Lesson 50-02](docs/lessons/50-02.md).
 
 ## Workshop prompt
 
-Join the open support cases to their analysis rows in Orders and expose those facts only through the operator projection. Show queued, running, completed, and failed states independently of the case status. Stop the worker during a run in the development shop and restart it. Verify the same case completes with one result and remains in the operator inbox.
+Count every Storefront recommendation or goal-change decision with a fixed operation and decision label. Count the outcome and latency only for requests the Storefront actually forwards. A completed transport response may contain no match, so assess verified answers with the evaluation suite separately.
 
-The recording pauses the first real hosted response at the local recording proxy so the interrupted run is repeatable. A restarted run may call the provider again. The database stores one completed result for the case.
+Use the `Shop.Storefront.ShoppingRollout` meter in Aspire. The Storefront also logs the decision and result fields. Keep prompts, shopper identifiers, prices, and run IDs out of metric labels. Compare the number of forwarded requests with the number of results that return after those calls finish.
+
+Repeat the pause and resume drill and watch the logs. Expect an anonymous canary rejection, a hosted result, a pause with the catalog still available, and a hosted result after restoring service. The browser test requires a 25 percent canary with the seeded shopper inside the cohort. The media runner uses a disposable seeded realm to pin that shopper's bucket.
+
+```powershell
+$env:ESHOP_ROLLOUT_CONTROL = $env:ShoppingRollout__ControlFile
+node tests/agent/shopping-rollout.cjs
+```
+
+In a real rollout, choose the minimum evaluation sample, the allowed failure rate, and the p95 latency limit before opening the canary. Expand only after the agreed observation window meets all three checks and the manual shopping flow works. Pause if the limits are breached, confirm new calls stopped, and keep the catalog available. The small recording run verifies the controls and provides no production baseline.
 
 ## Architecture
 
-![Architecture diagram for Show progress and the completed analysis in the operator inbox](docs/screenshots/agentic/49-03-architecture.png)
+![Architecture diagram for Decide whether to expand or roll back the agent rollout](docs/screenshots/agentic/50-03-architecture.png)
 
 ## Verified output
 
-![Verified workshop output for Show progress and the completed analysis in the operator inbox](docs/screenshots/agentic/49-03-verified-output.png)
+![Verified workshop output for Decide whether to expand or roll back the agent rollout](docs/screenshots/agentic/50-03-verified-output.png)
