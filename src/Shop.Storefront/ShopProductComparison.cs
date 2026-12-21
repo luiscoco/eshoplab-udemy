@@ -48,19 +48,30 @@ internal static class ShopProductComparison
         if (pair is null) return Missing();
         if (!agent.Enabled || !pair.SameCurrency) return PairPage(pair, http, agent, anti);
 
+        var snapshot = pair.Snapshot();
         ComparisonReply? reply;
-        try { reply = await agent.Compare(pair.Snapshot(), ct); }
+        try { reply = await agent.Compare(snapshot, ct); }
         catch (Exception error) when (error is JsonException or HttpRequestException ||
             error is OperationCanceledException && !ct.IsCancellationRequested)
         {
             reply = null;
         }
 
+        Pair? current;
+        try { current = await ReadPair(catalog, first, second, ct); }
+        catch (Exception error) when (error is JsonException or HttpRequestException)
+        {
+            return Results.Problem("Catalog facts could not be refreshed.", statusCode: 503);
+        }
+        if (current is null) return Missing();
+        if (!current.SameCurrency || current.Left.Currency != pair.Left.Currency || current.Snapshot() != snapshot)
+            return PairPage(current, http, agent, anti, notice: "Catalog facts changed. Review the current products and try again.");
+
         return reply is { Provider: "OpenAI Agents SDK", SpecialistRuns: 1, CatalogReads: 1,
                           SpecialistTurns: >= 2 and <= 3, LeadTurns: >= 2 and <= 3 }
-            && reply.Evidence?.IsValid() is true
-            ? PairPage(pair, http, agent, anti, reply)
-            : PairPage(pair, http, agent, anti, notice: "Hosted guidance is unavailable. Use the Catalog facts below.");
+            && reply.Evidence == snapshot.ExpectedEvidence()
+            ? PairPage(current, http, agent, anti, reply)
+            : PairPage(current, http, agent, anti, notice: "Hosted guidance is unavailable. Use the Catalog facts below.");
     }
 
     private static IResult PairPage(Pair pair, HttpContext http, ShoppingAgentClient agent, IAntiforgery anti,
