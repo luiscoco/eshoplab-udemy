@@ -16,3 +16,5 @@ node_modules/
 *.log
 appsettings.Local.json
 aspire.config.json
+.venv/
+__pycache__/

@@ -4,7 +4,7 @@ using Shop.Agent.Contracts;
 
 namespace Shop.Agent;
 
-internal sealed class ShoppingAgent(ShoppingCatalog catalog, IShoppingModel model)
+internal sealed class ShoppingAgent(ShoppingCatalog catalog, IShoppingModel model) : IShoppingRecommendations
 {
     private const int MaxToolCalls = 9;
     private const bool HasDetailsTool = true;

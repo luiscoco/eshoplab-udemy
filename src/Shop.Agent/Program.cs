@@ -11,29 +11,29 @@ builder.Services.AddHttpClient<ShoppingCatalog>(client =>
     client.Timeout = TimeSpan.FromSeconds(8);
 });
 var provider = builder.Configuration["Agent:Provider"] ?? "Fixture";
-if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(provider, "OpenAiSdk", StringComparison.OrdinalIgnoreCase))
 {
-    if (string.IsNullOrWhiteSpace(builder.Configuration["Agent:OpenAIKey"]))
-        throw new InvalidOperationException("Configure the server-side OpenAI key before starting the hosted agent.");
-    // Keep retry policy explicit for billable model POSTs. A request gets one attempt per turn.
-    builder.Services.AddKeyedSingleton<HttpClient>("hosted-model", (_, _) => new HttpClient(new SocketsHttpHandler
+    // This POST can start a billed run. Keep it outside the default retry pipeline.
+    builder.Services.AddKeyedSingleton<HttpClient>("agents-sdk", (_, _) => new HttpClient(new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
         PooledConnectionLifetime = TimeSpan.FromMinutes(10),
     })
     {
-        BaseAddress = new Uri("https://api.openai.com/v1/"),
-        Timeout = TimeSpan.FromSeconds(24),
+        BaseAddress = new Uri(builder.Configuration["Agent:SdkUrl"] ?? "http://127.0.0.1:5195"),
+        Timeout = TimeSpan.FromSeconds(48),
         MaxResponseContentBufferSize = 1024 * 1024,
     });
-    builder.Services.AddSingleton<IShoppingModel>(services => new OpenAiShoppingModel(
-        services.GetRequiredKeyedService<HttpClient>("hosted-model"),
-        services.GetRequiredService<IConfiguration>(), services.GetRequiredService<ILogger<OpenAiShoppingModel>>()));
+    builder.Services.AddSingleton<IShoppingRecommendations>(services =>
+        new ShoppingSdkClient(services.GetRequiredKeyedService<HttpClient>("agents-sdk")));
 }
 else if (string.Equals(provider, "Fixture", StringComparison.OrdinalIgnoreCase))
+{
     builder.Services.AddSingleton<IShoppingModel, FixtureShoppingModel>();
-else throw new InvalidOperationException("Choose the Fixture or OpenAI provider.");
-builder.Services.AddScoped<ShoppingAgent>();
+    builder.Services.AddScoped<IShoppingRecommendations, ShoppingAgent>();
+}
+else throw new InvalidOperationException("Choose the Fixture or OpenAiSdk provider.");
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -49,7 +49,7 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 app.UseRateLimiter();
 app.MapDefaultEndpoints();
-app.MapPost("/api/v1/recommendations", async (ShoppingRequest request, ShoppingAgent agent, CancellationToken ct) =>
+app.MapPost("/api/v1/recommendations", async (ShoppingRequest request, IShoppingRecommendations agent, CancellationToken ct) =>
 {
     if (string.IsNullOrWhiteSpace(request.Question) || request.Question.Length > 500 || request.BudgetMinor is < 100 or > 100_000)
         return Results.BadRequest(new { message = "Enter a question and a budget between 1 and 1000 EUR." });

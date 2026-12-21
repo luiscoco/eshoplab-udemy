@@ -29,11 +29,21 @@ if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparis
         .WithHttpHealthCheck("/health")
         .WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development")
         .WithEnvironment("Agent__Provider", provider)
-        .WithEnvironment("Agent__Model", builder.Configuration["Agent:Model"] ?? "gpt-5.4-mini")
         .WithEnvironment("CatalogUrl", catalog.GetEndpoint("http"))
         .WaitFor(catalog);
-    if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase))
-        agent.WithEnvironment("Agent__OpenAIKey", builder.AddParameter("openaiApiKey", secret: true));
+    if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(provider, "OpenAiSdk", StringComparison.OrdinalIgnoreCase))
+    {
+        var python = builder.Configuration["Agent:Python"] ?? "python";
+        var sdk = builder.AddExecutable("shopping-agent-sdk", python, "../Shop.Agent.Sdk", "worker.py")
+            .WithHttpEndpoint(port: 5195, name: "http", env: "PORT", isProxied: false)
+            .WithHttpHealthCheck("/health")
+            .WithEnvironment("CATALOG_URL", catalog.GetEndpoint("http"))
+            .WithEnvironment("OPENAI_MODEL", builder.Configuration["Agent:Model"] ?? "gpt-5.4-mini")
+            .WithEnvironment("OPENAI_API_KEY", builder.AddParameter("openaiApiKey", secret: true))
+            .WaitFor(catalog);
+        agent.WithEnvironment("Agent__SdkUrl", sdk.GetEndpoint("http")).WaitFor(sdk);
+    }
     storefront.WithEnvironment("ShoppingAgentUrl", agent.GetEndpoint("http")).WaitFor(agent);
 }
 
