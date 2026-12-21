@@ -131,4 +131,7 @@ async function main() {
   if (capture) await fs.writeFile(path.join(capture,'support-case-proof.json'),JSON.stringify(proof,null,2));
 }
 
-main().catch(error=>{console.error(error.message);process.exitCode=1;});
+if (require.main === module)
+  main().catch(error=>{console.error(error.message);process.exitCode=1;});
+
+module.exports = {signIn,shot,checkout,formRequest};

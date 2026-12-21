@@ -63,15 +63,24 @@ internal sealed class SupportCaseStore(NpgsqlDataSource data, IConfiguration con
         return await row.ReadAsync(ct) ? Read(row) : null;
     }
 
-    public async Task<List<SupportCase>> ListOpen(CancellationToken ct)
+    public async Task<List<OperatorSupportCase>> ListOpen(CancellationToken ct)
     {
         await using var query = data.CreateCommand("""
-            SELECT id,order_id,order_status,resolution FROM shop_support_cases
-            WHERE resolution IS NULL ORDER BY opened_at,id LIMIT 50
+            SELECT c.id,c.order_id,c.order_status,c.resolution,
+                   a.state,a.attempts,a.guidance,a.provider,a.model,a.tool_calls
+            FROM shop_support_cases c
+            LEFT JOIN shop_support_analysis a ON a.case_id=c.id
+            WHERE c.resolution IS NULL ORDER BY c.opened_at,c.id LIMIT 50
             """);
         await using var rows = await query.ExecuteReaderAsync(ct);
-        var result = new List<SupportCase>();
-        while (await rows.ReadAsync(ct)) result.Add(Read(rows));
+        var result = new List<OperatorSupportCase>();
+        while (await rows.ReadAsync(ct))
+        {
+            var analysis = rows.IsDBNull(4) ? null : new SupportAnalysis(
+                rows.GetString(4),rows.GetInt32(5),Text(rows,6),Text(rows,7),Text(rows,8),
+                rows.IsDBNull(9) ? null : rows.GetInt32(9));
+            result.Add(new(Read(rows),analysis));
+        }
         return result;
     }
 
@@ -89,7 +98,11 @@ internal sealed class SupportCaseStore(NpgsqlDataSource data, IConfiguration con
     }
 
     private static SupportCase Read(NpgsqlDataReader row) => new(row.GetGuid(0), row.GetGuid(1),
-        row.GetString(2), row.IsDBNull(3) ? null : row.GetString(3));
+        row.GetString(2), Text(row,3));
+
+    private static string? Text(NpgsqlDataReader row,int column) => row.IsDBNull(column) ? null : row.GetString(column);
 }
 
 internal sealed record SupportCase(Guid Id, Guid OrderId, string OrderStatus, string? Resolution);
+internal sealed record SupportAnalysis(string State, int Attempts, string? Guidance, string? Provider, string? Model, int? ToolCalls);
+internal sealed record OperatorSupportCase(SupportCase Case, SupportAnalysis? Analysis);
