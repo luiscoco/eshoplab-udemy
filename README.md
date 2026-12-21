@@ -1,27 +1,33 @@
-# Unify basket checkout and order screens
+# Build an owner-scoped webhook delivery view
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 38 · Lecture 193 · Checkpoint `46-01`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Open one recorded delivery from the signed-in shopper’s webhook history.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/45-03-refresh-comparison-evidence) · [Lesson walkthrough](docs/lessons/46-01.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Use the usual development AppHost settings and sample credentials. Enable the existing temporary secondary receiver's failure simulation for this workshop.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+$env:ReferenceDemo__FailSecondary = 'true'
+try { aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj }
+finally { Remove-Item Env:ReferenceDemo__FailSecondary -ErrorAction SilentlyContinue }
 ```
 
-## What to look for
+In the Storefront, sign in as the sample shopper, register both configured receivers for **Order paid**, and place a simulated order. Open **Webhooks** and follow **View delivery details** on the secondary receiver row. Compare its state, attempts, and receiver response to the history page.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+## Workshop prompt
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Add a delivery details route addressed by the subscription and event identifiers. Scope the Webhooks API query to the signed-in owner and an enabled subscription. Keep the receiver's address out of the detail view. Confirm another signed-in account receives HTTP 404 when opening the same detail URL.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Architecture
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Architecture diagram for Build an owner-scoped webhook delivery view](docs/screenshots/agentic/46-01-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Build an owner-scoped webhook delivery view](docs/screenshots/agentic/46-01-verified-output.png)
