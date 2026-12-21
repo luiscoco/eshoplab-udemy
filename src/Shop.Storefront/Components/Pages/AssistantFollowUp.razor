@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 @using Shop.Agent.Contracts
 @inject ShoppingAgentClient AgentClient
+@inject ShopCatalogClient Catalog
 @implements IDisposable
 
 <PageTitle>Shopping follow-ups · eShopLab</PageTitle>
@@ -43,7 +44,7 @@
                 <textarea id="follow-up-message" rows="2" maxlength="200" required @bind="message"
                           placeholder="For example, lower the budget to 16 euros"></textarea>
                 <button class="shop-action" type="submit" disabled="@busy">
-                    @(busy ? "Reviewing…" : "Review follow-up")
+                    @(busy && !searching ? "Reviewing…" : "Review follow-up")
                 </button>
             </form>
         }
@@ -56,6 +57,38 @@
                 <p data-testid="follow-up-provider">@proposalProvider</p>
                 <button class="shop-action" type="button" @onclick="Apply" disabled="@busy">Apply goal change</button>
                 <button class="shop-action shop-secondary" type="button" @onclick="Discard" disabled="@busy">Discard change</button>
+            </section>
+        }
+        @if (goal is not null && AgentClient.Enabled)
+        {
+            <button type="button" class="shop-action" disabled="@(busy || pending is not null)" @onclick="Search">
+                @(searching ? "Checking the Catalog…" : "Search current goal")
+            </button>
+        }
+        @if (result is not null && verified is not null)
+        {
+            <section class="follow-up-preview" aria-label="Verified search result">
+                <h3>@(verified.Length > 0 ? "Verified products under budget" : result.Status == "tool_limit" ? "Search limit reached" : "No verified match for this goal")</h3>
+                <p data-testid="follow-up-search-provider">@result.Provider · @result.Model</p>
+                <p data-testid="follow-up-search-trace">@result.Trace.Count(call => call.Tool == "get_product_details") Catalog detail reads · @result.ModelTurns model turns</p>
+                @if (verified.Length > 0)
+                {
+                    <ul class="follow-up-picks">
+                        @foreach (var item in verified)
+                        {
+                            <li data-testid="follow-up-pick">
+                                <img src="@($"/product-images/{item.Id}")" alt="" width="56" height="56" />
+                                <a href="@($"/products/{item.Id}")">@item.Name</a>
+                                <span>@ShopCatalogClient.Price(item.PriceMinor, item.Currency)</span>
+                            </li>
+                        }
+                    </ul>
+                    <p data-testid="follow-up-total">Verified total: @ShopCatalogClient.Price(verified.Sum(item => (long)item.PriceMinor), "EUR")</p>
+                }
+                else
+                {
+                    <p>The Catalog check did not confirm a complete set within this goal.</p>
+                }
             </section>
         }
         @if (error is not null)
@@ -73,11 +106,14 @@
     private decimal budget = 30;
     private bool interactive;
     private bool busy;
+    private bool searching;
     private ShoppingGoal? goal;
     private ShoppingGoal? pending;
     private string message = "";
     private string? proposalProvider;
     private string? error;
+    private ShoppingReply? result;
+    private ShopProduct[]? verified;
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -108,6 +144,7 @@
         }
         goal = candidate;
         Discard();
+        ClearResults();
     }
 
     private async Task Propose()
@@ -151,6 +188,34 @@
         budget = goal.BudgetMinor / 100m;
         message = "";
         Discard();
+        ClearResults();
+    }
+
+    private async Task Search()
+    {
+        if (busy || pending is not null || goal is not { } active || !AgentClient.Enabled) return;
+        error = null;
+        ClearResults();
+        busy = searching = true;
+        try
+        {
+            var reply = await AgentClient.Recommend(active.ToSearch(), cancellation.Token);
+            verified = await ShoppingGoalResults.Verify(active, reply, Catalog, cancellation.Token);
+            result = reply;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException ||
+            ex is OperationCanceledException && !cancellation.IsCancellationRequested)
+        {
+            error = "The Catalog search is unavailable. Your active goal is still available.";
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally { busy = searching = false; }
+    }
+
+    private void ClearResults()
+    {
+        result = null;
+        verified = null;
     }
 
     private void Discard()

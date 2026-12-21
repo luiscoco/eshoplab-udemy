@@ -52,3 +52,23 @@
 .follow-up-panel textarea {
     width: 100%;
 }
+
+.follow-up-picks {
+    display: grid;
+    gap: .55rem;
+    padding-left: 0;
+    list-style: none;
+}
+
+.follow-up-picks li {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .6rem;
+}
+
+.follow-up-picks img {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+}

@@ -6,6 +6,9 @@ public sealed record ShoppingGoal(string[] ProductTypes, int BudgetMinor)
         ProductTypes is { Length: >= 1 and <= 3 } && ProductTypes.All(IsSupported) &&
         ProductTypes.Distinct(StringComparer.Ordinal).Count() == ProductTypes.Length;
 
+    public ShoppingRequest ToSearch() =>
+        new($"Find {string.Join(" and ", ProductTypes.Select(type => $"one {type}"))}.", BudgetMinor);
+
     public ShoppingGoal? Apply(ShoppingGoalChange change) => change switch
     {
         { Operation: "set_budget", BudgetMinor: int budget, ProductType: null }
