@@ -56,7 +56,7 @@ internal static class ShopIdentity
         {
             var shopper = HtmlEncoder.Default.Encode(http.User.Identity?.Name ?? "Shopper");
             var token = antiforgery.GetAndStoreTokens(http);
-            const string catalogLink = "<p><a href=\"/operator/catalog\">Manage catalog</a> · <a href=\"/operator/orders\">Orders ready to ship</a></p>";
+            const string catalogLink = "<p><a href=\"/operator/catalog\">Manage catalog</a> · <a href=\"/operator/orders\">Orders ready to ship</a> · <a href=\"/operator/support\">Support inbox</a></p>";
             var management = http.User.HasClaim("shop_role", "operator") ? catalogLink : "";
             return Page("Your account", $"""
                 <p class="state">Authenticated shopper</p>

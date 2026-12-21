@@ -58,6 +58,15 @@ operations.MapGet("", async (CheckoutStorage store, CancellationToken ct) =>
 operations.MapPost("/{id:guid}/ship", async (Guid id, CheckoutStorage store, CancellationToken ct) =>
     TransitionReply(await store.Ship(id, ct)));
 
+var support = app.MapGroup("/api/support-operations/cases").RequireAuthorization("order-operator");
+support.MapGet("", async (SupportCaseStore cases, CancellationToken ct) => Results.Ok(await cases.ListOpen(ct)));
+support.MapPost("/{id:guid}/resolve", async (Guid id, ResolveCase request, SupportCaseStore cases, CancellationToken ct) =>
+{
+    var resolution = request.Resolution?.Trim();
+    return resolution is not { Length: >= 1 and <= 500 }
+        ? Results.BadRequest() : TransitionReply(await cases.Resolve(id, resolution, ct));
+});
+
 orders.MapPost("/draft", async (HttpContext http, CheckoutQuoteService quotes, CancellationToken ct) =>
 {
     var quote = await quotes.Read(Bearer(http), null, ct);
@@ -107,3 +116,4 @@ static IResult Reply(CheckoutReceipt saved, string requestHash) => saved.Request
     : Results.Conflict(new { message = "This checkout key already belongs to a different request." });
 
 sealed record CreateOrder(string BasketVersion, ShippingAddress? ShippingAddress, bool Decline = false);
+sealed record ResolveCase(string? Resolution);

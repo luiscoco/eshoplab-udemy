@@ -44,6 +44,7 @@ app.MapAssistantBasket();
 app.MapCheckout();
 app.MapOrderSupport();
 app.MapSupportCases();
+app.MapSupportInbox();
 app.MapProductComparison();
 app.MapCatalogOperator();
 app.MapOrderOperator();

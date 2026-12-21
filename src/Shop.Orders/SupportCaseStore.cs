@@ -43,6 +43,31 @@ internal sealed class SupportCaseStore(NpgsqlDataSource data)
         return await row.ReadAsync(ct) ? Read(row) : null;
     }
 
+    public async Task<List<SupportCase>> ListOpen(CancellationToken ct)
+    {
+        await using var query = data.CreateCommand("""
+            SELECT id,order_id,order_status,resolution FROM shop_support_cases
+            WHERE resolution IS NULL ORDER BY opened_at,id LIMIT 50
+            """);
+        await using var rows = await query.ExecuteReaderAsync(ct);
+        var result = new List<SupportCase>();
+        while (await rows.ReadAsync(ct)) result.Add(Read(rows));
+        return result;
+    }
+
+    public async Task<TransitionResult> Resolve(Guid caseId, string resolution, CancellationToken ct)
+    {
+        await using var connection = await data.OpenConnectionAsync(ct);
+        await using var command = CheckoutStorage.Command(connection, null, """
+            UPDATE shop_support_cases SET resolution=$2 WHERE id=$1 AND resolution IS NULL
+            """, caseId, resolution);
+        if (await command.ExecuteNonQueryAsync(ct) == 1) return TransitionResult.Changed;
+        await using var lookup = CheckoutStorage.Command(connection, null, """
+            SELECT 1 FROM shop_support_cases WHERE id=$1
+            """, caseId);
+        return await lookup.ExecuteScalarAsync(ct) is null ? TransitionResult.NotFound : TransitionResult.Invalid;
+    }
+
     private static SupportCase Read(NpgsqlDataReader row) => new(row.GetGuid(0), row.GetGuid(1),
         row.GetString(2), row.IsDBNull(3) ? null : row.GetString(3));
 }
