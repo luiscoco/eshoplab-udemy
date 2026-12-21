@@ -1,27 +1,30 @@
-# Unify basket checkout and order screens
+# Build a shopper-owned order support view
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 35 · Lecture 184 · Checkpoint `43-01`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Open verified support information for the signed-in shopper’s simulated order.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/42-03-reject-stale-basket-approvals) · [Lesson walkthrough](docs/lessons/43-01.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
-```
+Use the development shop to approve a basket, place a simulated order, and open **Get order help** on the order page.
 
-## What to look for
+1. Follow the signed-in Storefront request to the existing Orders API.
+2. Verify that Orders looks up the order by both shopper subject and order ID.
+3. Project the returned record to the minimum facts the support view needs. Keep order details and actions on the existing order page.
+4. Compare the support status with the current order timeline.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+## Copyable coding-agent prompt
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Create a signed-in, read-only order support view. Reuse the shopper-scoped Orders client and the current order lookup. Display only the verified order ID and status. Treat an order outside the current account as unavailable.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Architecture
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Architecture diagram for Build a shopper-owned order support view](docs/screenshots/agentic/43-01-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Build a shopper-owned order support view](docs/screenshots/agentic/43-01-verified-output.png)
