@@ -1,27 +1,30 @@
-# Unify basket checkout and order screens
+# Require shopper approval before updating the basket
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 34 · Lecture 182 · Checkpoint `42-02`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Make an authenticated approval apply the reviewed, versioned basket change.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/42-01-review-agent-basket-draft) · [Lesson walkthrough](docs/lessons/42-02.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
-```
+Keep the shopper in control of mutations by separating recommendation, review, and approval.
 
-## What to look for
+1. Make a hosted recommendation and open the review. Identify the quantities and prices of the proposed additions.
+2. Inspect the approval intent. It is purpose-bound to approval, short-lived, and bound to the signed-in shopper, reviewed basket version, product IDs, and reviewed prices.
+3. Use **Approve and add to basket**. The authenticated POST validates the antiforgery token and re-reads Catalog before making one versioned replacement through the existing Basket API.
+4. Verify the basket contains one additional unit of each proposed item. Checkout remains a separate shopper action.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+## Copyable coding-agent prompt
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Add shopper approval to the basket draft review. Seal the exact review state with a separate expiring protector. Validate current stock, price, budget, identity, and basket version before calling the existing conditional basket replacement. Render the real basket after success.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Architecture
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Architecture diagram for Require shopper approval before updating the basket](docs/screenshots/agentic/42-02-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Require shopper approval before updating the basket](docs/screenshots/agentic/42-02-verified-output.png)
