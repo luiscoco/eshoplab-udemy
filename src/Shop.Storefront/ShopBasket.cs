@@ -122,7 +122,7 @@ internal static class ShopBasket
     internal static async Task<string> AccessToken(HttpContext http) =>
         await http.GetTokenAsync(ShopIdentity.Cookie, "access_token") ?? throw new InvalidOperationException("Sign in again to refresh your session.");
 
-    private static async Task<Metadata> Credentials(HttpContext http) => new() { { "authorization", "Bearer " + await AccessToken(http) } };
+    internal static async Task<Metadata> Credentials(HttpContext http) => new() { { "authorization", "Bearer " + await AccessToken(http) } };
 
     internal static string HiddenToken(HttpContext http, IAntiforgery anti)
     {

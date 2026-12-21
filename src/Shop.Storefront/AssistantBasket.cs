@@ -1,3 +1,4 @@
+using Grpc.Core;
 using Microsoft.AspNetCore.Antiforgery;
 using Shop.Basket.Contracts;
 using BasketClient = global::Shop.Basket.Contracts.Basket.BasketClient;
@@ -10,6 +11,7 @@ internal static class AssistantBasket
     {
         app.MapGet("/assistant/sign-in", () => Results.Redirect("/assistant")).RequireAuthorization();
         app.MapPost("/assistant/basket-review", Review).RequireAuthorization();
+        app.MapPost("/assistant/basket-approve", Approve).RequireAuthorization();
     }
 
     private static async Task<IResult> Review(HttpContext http, IAntiforgery anti, AssistantBasketTickets tickets,
@@ -30,15 +32,64 @@ internal static class AssistantBasket
         var lines = string.Concat(items.Select(item => $"""
             <li>{ShopBasket.Encode(item.Name)} · 1 additional unit · {ShopCatalogClient.Price(item.PriceMinor, "EUR")}</li>
             """));
+        var token = ShopBasket.HiddenToken(http, anti);
+        var approval = tickets.CreateApproval(new BasketApproval(draft.Shopper, snapshot.Version, draft.BudgetMinor,
+            items.Select(item => new ReviewedItem(item.Id, item.PriceMinor)).ToArray()));
         return ShopIdentity.Page("Review basket draft", $"""
             <h1>Review basket draft</h1>
             <p>These are the items proposed for your basket.</p>
             <ul aria-label="Proposed items">{lines}</ul>
             <p>Proposed addition <strong>{ShopCatalogClient.Price(items.Sum(item => (long)item.PriceMinor), "EUR")}</strong></p>
             <p>Your basket has not changed.</p>
+            <form method="post" action="/assistant/basket-approve">
+              {token}
+              <input type="hidden" name="approval" value="{ShopBasket.Encode(approval)}">
+              <button type="submit" class="shop-action">Approve and add to basket</button>
+            </form>
             <a class="shop-action" href="/basket">View current basket</a>
             <a href="/assistant">Return to Shopping Assistant</a>
             """);
+    }
+
+    private static async Task<IResult> Approve(HttpContext http, IAntiforgery anti, AssistantBasketTickets tickets,
+        BasketClient basket, ShopCatalogClient catalog, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        await anti.ValidateRequestAsync(http);
+        var form = await http.Request.ReadFormAsync(ct);
+        var approval = tickets.ReadApproval(http.User, form["approval"].ToString());
+        if (approval is null)
+            return ShopBasket.HtmlConflict("This approval expired or is unavailable. Review a new draft.", "/assistant");
+
+        var snapshot = await ShopBasket.Read(basket, http, ct);
+        if (snapshot.Version != approval.BasketVersion)
+            return ShopBasket.HtmlConflict("The basket changed after review. Review a new draft.", "/assistant");
+
+        var items = await ReadAvailableItems(approval.Items.Select(item => item.Id).ToArray(), snapshot, catalog, ct);
+        if (items is null || items.Sum(item => (long)item.PriceMinor) >= approval.BudgetMinor
+            || !items.Select(item => item.PriceMinor).SequenceEqual(approval.Items.Select(item => item.PriceMinor)))
+            return ShopBasket.HtmlConflict("The reviewed prices or stock changed. Review a new draft.", "/assistant");
+
+        var replacement = new ReplaceBasketRequest { ExpectedVersion = approval.BasketVersion };
+        replacement.Lines.AddRange(snapshot.Lines.Select(line => line.Clone()));
+        foreach (var item in items)
+        {
+            var line = replacement.Lines.SingleOrDefault(line => line.ProductId == item.Id.ToString());
+            if (line is null)
+                replacement.Lines.Add(new BasketLine { ProductId = item.Id.ToString(), Quantity = 1 });
+            else
+                line.Quantity++;
+        }
+
+        try
+        {
+            await basket.ReplaceBasketAsync(replacement, await ShopBasket.Credentials(http), cancellationToken: ct);
+            return Results.Redirect("/basket");
+        }
+        catch (RpcException error) when (error.StatusCode == StatusCode.Aborted)
+        {
+            return ShopBasket.HtmlConflict("The basket changed after review. Review a new draft.", "/assistant");
+        }
     }
 
     private static async Task<List<ShopProduct>?> ReadAvailableItems(Guid[] ids, BasketSnapshot snapshot,
