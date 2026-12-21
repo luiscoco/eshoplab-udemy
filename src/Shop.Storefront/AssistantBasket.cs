@@ -63,7 +63,7 @@ internal static class AssistantBasket
 
         var snapshot = await ShopBasket.Read(basket, http, ct);
         if (snapshot.Version != approval.BasketVersion)
-            return ShopBasket.HtmlConflict("The basket changed after review. Review a new draft.", "/assistant");
+            return StaleReview();
 
         var items = await ReadAvailableItems(approval.Items.Select(item => item.Id).ToArray(), snapshot, catalog, ct);
         if (items is null || items.Sum(item => (long)item.PriceMinor) >= approval.BudgetMinor
@@ -88,9 +88,16 @@ internal static class AssistantBasket
         }
         catch (RpcException error) when (error.StatusCode == StatusCode.Aborted)
         {
-            return ShopBasket.HtmlConflict("The basket changed after review. Review a new draft.", "/assistant");
+            return StaleReview();
         }
     }
+
+    private static IResult StaleReview() => ShopIdentity.Page("Basket changed after review", """
+        <h1>Basket changed after review</h1>
+        <p role="alert">This approval belongs to an earlier basket version. Open the current basket or request a fresh draft.</p>
+        <a class="shop-action" href="/basket">View current basket</a>
+        <a href="/assistant">Request a fresh draft</a>
+        """, statusCode: StatusCodes.Status409Conflict);
 
     private static async Task<List<ShopProduct>?> ReadAvailableItems(Guid[] ids, BasketSnapshot snapshot,
         ShopCatalogClient catalog, CancellationToken ct)

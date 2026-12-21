@@ -55,7 +55,9 @@ Console.WriteLine("Persisted a Catalog stock hold before the ordering worker saw
 await RunWorkers(paid: true, replay: false);
 Check((await storage.Find(owner, receipt.Id, ct))?.Status == "Paid", "Restarted fulfillment did not finish payment.");
 Check(await Quantity() == 3, "Restarted fulfillment took stock twice.");
-Check(!await cache.KeyExistsAsync(basket), "The purchased basket version was not removed.");
+var cleared = await cache.HashGetAsync(basket, ["version", "lines"]);
+Check(cleared[0].HasValue && cleared[0].ToString() != version && cleared[1].ToString() == "[]",
+    "The paid basket was not cleared with a new version.");
 Console.WriteLine("A fresh worker completed the order without taking stock twice.");
 
 // Replay the same recorded event and model a shopper who has already changed the basket.
