@@ -9,15 +9,19 @@ internal static class ShopOrderOperator
     public static void MapOrderOperator(this WebApplication app)
     {
         var operations = app.MapGroup("/operator/orders").RequireAuthorization("operator");
+        ShopFulfillmentReview.Map(operations);
         operations.MapGet("", async (HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
         {
             using var orders = await ShopCheckout.OrdersClient(http, clients);
             var queue = await orders.GetFromJsonAsync<Shipment[]>("/api/order-operations", ct) ?? [];
-            var page = new StringBuilder("<h1>Orders ready to ship</h1>");
+            var page = new StringBuilder("""
+                <h1>Orders ready to ship</h1>
+                <p><a href="/operator/orders/triage">Open fulfillment review</a></p>
+                """);
             if (queue.Length == 0) page.Append("<p>No paid orders are waiting for shipment.</p>");
             foreach (var item in queue)
                 page.Append($"""
-                    <form method="post" action="/operator/orders/{item.Id}/ship" data-order="{item.Id}">
+                    <form id="ship-{item.Id}" method="post" action="/operator/orders/{item.Id}/ship" data-order="{item.Id}">
                         {ShopBasket.HiddenToken(http, anti)}
                         <p>Order <code>{item.Id}</code></p>
                         <button class="shop-action" type="submit">Ship order</button>
