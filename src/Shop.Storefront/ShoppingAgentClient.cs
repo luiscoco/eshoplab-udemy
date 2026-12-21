@@ -24,14 +24,20 @@ internal sealed class ShoppingAgentClient : IDisposable
 
     public bool Enabled => _client is not null;
 
-    public async Task<ShoppingReply> Recommend(ShoppingRequest request, CancellationToken ct)
+    public Task<ShoppingReply> Recommend(ShoppingRequest request, CancellationToken ct) =>
+        Run<ShoppingReply>("/api/v1/recommendations", request, ct);
+
+    public Task<OrderHelpReply> Explain(OrderHelpRequest request, CancellationToken ct) =>
+        Run<OrderHelpReply>("/api/v1/order-help", request, ct);
+
+    private async Task<TReply> Run<TReply>(string path, object request, CancellationToken ct) where TReply : class
     {
         if (_client is null) throw new InvalidOperationException("The shopping assistant is disabled.");
-        using var response = await _client.PostAsJsonAsync("/api/v1/recommendations", request, ct);
+        using var response = await _client.PostAsJsonAsync(path, request, ct);
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
             throw new HttpRequestException("The recommendation limit was reached.", null, response.StatusCode);
         response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<ShoppingReply>(ct) ?? throw new HttpRequestException("The agent returned no result.");
+        return await response.Content.ReadFromJsonAsync<TReply>(ct) ?? throw new HttpRequestException("The agent returned no result.");
     }
 
     public void Dispose() => _client?.Dispose();

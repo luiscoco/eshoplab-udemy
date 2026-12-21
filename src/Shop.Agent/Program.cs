@@ -10,8 +10,9 @@ builder.Services.AddHttpClient<ShoppingCatalog>(client =>
     client.Timeout = TimeSpan.FromSeconds(8);
 });
 var provider = builder.Configuration["Agent:Provider"] ?? "Fixture";
-if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase) ||
-    string.Equals(provider, "OpenAiSdk", StringComparison.OrdinalIgnoreCase))
+var hosted = string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase) ||
+    string.Equals(provider, "OpenAiSdk", StringComparison.OrdinalIgnoreCase);
+if (hosted)
 {
     // This POST can start a billed run. Keep it outside the default retry pipeline.
     builder.Services.AddKeyedSingleton<HttpClient>("agents-sdk", (_, _) => new HttpClient(new SocketsHttpHandler
@@ -24,8 +25,9 @@ if (string.Equals(provider, "OpenAI", StringComparison.OrdinalIgnoreCase) ||
         Timeout = TimeSpan.FromSeconds(48),
         MaxResponseContentBufferSize = 1024 * 1024,
     });
-    builder.Services.AddSingleton<IShoppingRecommendations>(services =>
+    builder.Services.AddSingleton(services =>
         new ShoppingSdkClient(services.GetRequiredKeyedService<HttpClient>("agents-sdk")));
+    builder.Services.AddSingleton<IShoppingRecommendations>(services => services.GetRequiredService<ShoppingSdkClient>());
 }
 else if (string.Equals(provider, "Fixture", StringComparison.OrdinalIgnoreCase))
 {
@@ -50,4 +52,7 @@ app.UseRateLimiter();
 app.MapDefaultEndpoints();
 app.MapPost("/api/v1/recommendations", ShoppingEndpoint.Recommend)
     .RequireRateLimiting("recommendations");
+if (hosted)
+    app.MapPost("/api/v1/order-help", OrderHelpEndpoint.Explain)
+        .RequireRateLimiting("recommendations");
 app.Run();

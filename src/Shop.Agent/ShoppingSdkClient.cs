@@ -11,17 +11,23 @@ internal interface IShoppingRecommendations
 
 internal sealed class ShoppingSdkClient(HttpClient api) : IShoppingRecommendations
 {
-    public async Task<ShoppingReply> Recommend(ShoppingRequest request, CancellationToken ct)
+    public Task<ShoppingReply> Recommend(ShoppingRequest request, CancellationToken ct) =>
+        Run<ShoppingReply>("/recommendations", request, ct);
+
+    public Task<OrderHelpReply> Explain(OrderHelpRequest request, CancellationToken ct) =>
+        Run<OrderHelpReply>("/order-help", request, ct);
+
+    private async Task<TReply> Run<TReply>(string path, object request, CancellationToken ct) where TReply : class
     {
         try
         {
-            using var response = await api.PostAsJsonAsync("/recommendations", request, ct);
+            using var response = await api.PostAsJsonAsync(path, request, ct);
             if (response.StatusCode == HttpStatusCode.GatewayTimeout)
                 throw new OperationCanceledException("Agents SDK request exceeded its deadline.");
             if (!response.IsSuccessStatusCode)
                 throw new AgentUnavailableException();
 
-            var reply = await response.Content.ReadFromJsonAsync<ShoppingReply>(ct);
+            var reply = await response.Content.ReadFromJsonAsync<TReply>(ct);
             return reply ?? throw new AgentUnavailableException();
         }
         catch (Exception error) when (error is JsonException or HttpRequestException)
