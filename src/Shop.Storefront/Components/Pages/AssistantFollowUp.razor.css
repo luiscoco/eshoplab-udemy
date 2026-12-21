@@ -42,3 +42,13 @@
 .follow-up-panel .shop-action {
     margin-top: .55rem;
 }
+
+.follow-up-preview {
+    margin-top: 1rem;
+    border-top: 1px solid #d5dfd1;
+    padding-top: .75rem;
+}
+
+.follow-up-panel textarea {
+    width: 100%;
+}

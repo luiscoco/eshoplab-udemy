@@ -1,6 +1,8 @@
 @page "/assistant/follow-up"
 @rendermode InteractiveServer
 @using Shop.Agent.Contracts
+@inject ShoppingAgentClient AgentClient
+@implements IDisposable
 
 <PageTitle>Shopping follow-ups · eShopLab</PageTitle>
 
@@ -20,7 +22,7 @@
         </fieldset>
         <label for="follow-up-budget">Budget limit (EUR)</label>
         <input id="follow-up-budget" type="number" min="1" max="1000" step="0.01" @bind="budget" required />
-        <button class="shop-action" type="submit" disabled="@(!interactive)">Save shopping goal</button>
+        <button class="shop-action" type="submit" disabled="@(!interactive || busy)">Save shopping goal</button>
     </form>
 
     <section class="follow-up-panel" aria-live="polite">
@@ -34,6 +36,28 @@
             <p data-testid="follow-up-products">Products: @string.Join(", ", goal.ProductTypes)</p>
             <p data-testid="follow-up-active-budget">Budget: @ShopCatalogClient.Price(goal.BudgetMinor, "EUR")</p>
         }
+        @if (goal is not null && AgentClient.Enabled)
+        {
+            <form @onsubmit="Propose" @onsubmit:preventDefault="true">
+                <label for="follow-up-message">Follow-up request</label>
+                <textarea id="follow-up-message" rows="2" maxlength="200" required @bind="message"
+                          placeholder="For example, lower the budget to 16 euros"></textarea>
+                <button class="shop-action" type="submit" disabled="@busy">
+                    @(busy ? "Reviewing…" : "Review follow-up")
+                </button>
+            </form>
+        }
+        @if (pending is not null)
+        {
+            <section class="follow-up-preview" aria-label="Proposed goal change">
+                <h3>Proposed goal change</h3>
+                <p data-testid="follow-up-preview-products">Products: @string.Join(", ", pending.ProductTypes)</p>
+                <p data-testid="follow-up-preview-budget">Budget: @ShopCatalogClient.Price(pending.BudgetMinor, "EUR")</p>
+                <p data-testid="follow-up-provider">@proposalProvider</p>
+                <button class="shop-action" type="button" @onclick="Apply" disabled="@busy">Apply goal change</button>
+                <button class="shop-action shop-secondary" type="button" @onclick="Discard" disabled="@busy">Discard change</button>
+            </section>
+        }
         @if (error is not null)
         {
             <p role="alert">@error</p>
@@ -42,12 +66,17 @@
 </div>
 
 @code {
+    private readonly CancellationTokenSource cancellation = new();
     private bool wantMug = true;
     private bool wantNotebook = true;
     private bool wantFlask;
     private decimal budget = 30;
     private bool interactive;
+    private bool busy;
     private ShoppingGoal? goal;
+    private ShoppingGoal? pending;
+    private string message = "";
+    private string? proposalProvider;
     private string? error;
 
     protected override void OnAfterRender(bool firstRender)
@@ -59,6 +88,7 @@
 
     private void SaveGoal()
     {
+        if (busy) return;
         error = null;
         if (budget is < 1 or > 1000)
         {
@@ -77,5 +107,61 @@
             return;
         }
         goal = candidate;
+        Discard();
+    }
+
+    private async Task Propose()
+    {
+        if (busy || goal is null || !AgentClient.Enabled) return;
+        Discard();
+        error = null;
+        var request = new ShoppingGoalChangeRequest(goal, message.Trim());
+        if (!request.IsValid())
+        {
+            error = "Enter one follow-up request within 200 characters.";
+            return;
+        }
+        busy = true;
+        try
+        {
+            var reply = await AgentClient.ProposeGoalChange(request, cancellation.Token);
+            if (reply is { Provider: "OpenAI Agents SDK", ModelTurns: 1, Change: { } change })
+                pending = goal.Apply(change);
+            if (pending is null)
+                error = "Ask for one change to the budget or a supported product type.";
+            else
+                proposalProvider = $"{reply.Provider} · {reply.Model}";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException ||
+            ex is OperationCanceledException && !cancellation.IsCancellationRequested)
+        {
+            error = "The hosted follow-up is unavailable. You can edit the goal in the form.";
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+        finally { busy = false; }
+    }
+
+    private void Apply()
+    {
+        if (busy || pending is null) return;
+        goal = pending;
+        wantMug = goal.ProductTypes.Contains("mug");
+        wantNotebook = goal.ProductTypes.Contains("notebook");
+        wantFlask = goal.ProductTypes.Contains("flask");
+        budget = goal.BudgetMinor / 100m;
+        message = "";
+        Discard();
+    }
+
+    private void Discard()
+    {
+        pending = null;
+        proposalProvider = null;
+    }
+
+    public void Dispose()
+    {
+        cancellation.Cancel();
+        cancellation.Dispose();
     }
 }

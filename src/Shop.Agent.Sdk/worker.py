@@ -26,6 +26,7 @@ from order_help import OrderContext, OrderHelpRequest, build_order_agent
 from fulfillment import FulfillmentContext, FulfillmentRequest, build_fulfillment_agent
 from product_comparison import ComparisonContext, ComparisonRequest, build_comparison_agent
 from delivery_help import DeliveryContext, DeliveryHelpRequest, build_delivery_agent
+from shopping_goal import GoalChangeRequest, build_goal_agent
 
 MAX_TURNS = 8
 MAX_CALLS = 9
@@ -191,6 +192,7 @@ async def lifespan(app: FastAPI):
         app.state.fulfillment_agent = build_fulfillment_agent(model)
         app.state.comparison_agent = build_comparison_agent(model)
         app.state.delivery_agent = build_delivery_agent(model)
+        app.state.goal_agent = build_goal_agent(model)
         app.state.agent = Agent[CatalogContext](
             name="eShopLab Shopping Assistant", model=model,
             instructions=(
@@ -315,6 +317,22 @@ async def explain_delivery(request: DeliveryHelpRequest, http: Request):
     except Exception as error:
         log.warning("Delivery explanation failed (%s).", type(error).__name__)
         raise HTTPException(503, "Delivery guidance is unavailable.") from None
+
+
+@app.post("/shopping-goal/change")
+async def propose_goal_change(request: GoalChangeRequest, http: Request):
+    state = http.app.state
+    try:
+        async with asyncio.timeout(22):
+            result = await Runner.run(state.goal_agent, input=request.model_dump_json(),
+                                      max_turns=1, run_config=state.config)
+        return dict(change=result.final_output.model_dump(), provider="OpenAI Agents SDK",
+                    model=state.model, modelTurns=len(result.raw_responses))
+    except TimeoutError:
+        raise HTTPException(504, "The shopping follow-up exceeded its deadline.") from None
+    except Exception as error:
+        log.warning("Shopping follow-up failed (%s).", type(error).__name__)
+        raise HTTPException(503, "The shopping follow-up could not be interpreted.") from None
 
 
 if __name__ == "__main__":

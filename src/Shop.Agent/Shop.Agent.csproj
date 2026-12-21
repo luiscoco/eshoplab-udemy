@@ -11,6 +11,7 @@
     <Compile Include="../../contracts/agent/v1/Fulfillment.cs" Link="Contracts/Fulfillment.cs" />
     <Compile Include="../../contracts/agent/v1/ProductComparison.cs" Link="Contracts/ProductComparison.cs" />
     <Compile Include="../../contracts/agent/v1/DeliveryHelp.cs" Link="Contracts/DeliveryHelp.cs" />
+    <Compile Include="../../contracts/agent/v1/ShoppingGoal.cs" Link="Contracts/ShoppingGoal.cs" />
     <InternalsVisibleTo Include="Shop.Agent.Checks" />
   </ItemGroup>
 </Project>

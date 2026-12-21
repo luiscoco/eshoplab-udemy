@@ -62,5 +62,7 @@ if (hosted)
         .RequireRateLimiting("recommendations");
     app.MapPost("/api/v1/delivery-help", DeliveryHelpEndpoint.Explain)
         .RequireRateLimiting("recommendations");
+    app.MapPost("/api/v1/shopping-goal/change", ShoppingGoalEndpoint.Propose)
+        .RequireRateLimiting("recommendations");
 }
 app.Run();
