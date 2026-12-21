@@ -1,29 +1,36 @@
-# Show progress and the completed analysis in the operator inbox
+# Pause new agent requests and keep the catalog available
 
-Udemy Section 41 · Lecture 203 · Checkpoint `49-03`
+Udemy Section 42 · Lecture 205 · Checkpoint `50-02`
 
-Show persisted analysis states and evidence while the human support case stays open.
+Stop new model calls for this feature without restarting the storefront.
 
-[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/49-02-recover-idempotent-support-worker) · [Lesson walkthrough](docs/lessons/49-03.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/50-01-canary-shopping-recommendations) · [Lesson walkthrough](docs/lessons/50-02.md)
 
 ## Run this checkpoint
 
 Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-Follow [Lesson 49-02](docs/lessons/49-02.md) for the hosted worker settings and [Lesson 48-03](docs/lessons/48-03.md) for the simulated shipment support workflow.
-
-Open the operator inbox and use **Refresh inbox** to read the case's persisted analysis. The case stays open for human review. The analysis panel shows the attempt count and, after completion, the verified suggestion and provider.
+Use the hosted setup in [Lesson 40-02](docs/lessons/40-02.md).
 
 ## Workshop prompt
 
-Join the open support cases to their analysis rows in Orders and expose those facts only through the operator projection. Show queued, running, completed, and failed states independently of the case status. Stop the worker during a run in the development shop and restart it. Verify the same case completes with one result and remains in the operator inbox.
+Configure an operator-owned file using a full path. The Storefront reads the setting again before each shopper agent request, including requests from open tabs. Use `running` to allow the configured canary to run. Use `paused` to prevent new runs. An unreadable, missing, or invalid configured file also pauses new requests.
 
-The recording pauses the first real hosted response at the local recording proxy so the interrupted run is repeatable. A restarted run may call the provider again. The database stores one completed result for the case.
+Before starting Aspire, set a disposable file and initialize it:
+
+```powershell
+$env:ShoppingRollout__Percent = '100'
+$env:ShoppingRollout__ControlFile = Join-Path $env:TEMP 'eshop-shopping-rollout.txt'
+Set-Content -LiteralPath $env:ShoppingRollout__ControlFile -Value 'running'
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
+```
+
+Get one recommendation. In a separate PowerShell terminal set the same file to `paused`. Submit again from the open tab, follow **Browse the catalog**, and open a product. Change the file back to `running` and submit once more. Keep the Azure or container configuration outside the feature itself and give the operator a way to confirm that every Storefront replica received the same control state. A pause applies to new calls; calls already forwarded may finish.
 
 ## Architecture
 
-![Architecture diagram for Show progress and the completed analysis in the operator inbox](docs/screenshots/agentic/49-03-architecture.png)
+![Architecture diagram for Pause new agent requests and keep the catalog available](docs/screenshots/agentic/50-02-architecture.png)
 
 ## Verified output
 
-![Verified workshop output for Show progress and the completed analysis in the operator inbox](docs/screenshots/agentic/49-03-verified-output.png)
+![Verified workshop output for Pause new agent requests and keep the catalog available](docs/screenshots/agentic/50-02-verified-output.png)
