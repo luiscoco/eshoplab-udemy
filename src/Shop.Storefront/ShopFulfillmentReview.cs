@@ -42,10 +42,19 @@ internal static class ShopFulfillmentReview
             reply = null;
         }
 
-        return reply is { Provider: "OpenAI Agents SDK", ToolCalls: 1, ModelTurns: >= 2 and <= 3 }
-            && reply.Position == request.ExpectedPosition()
-            ? Page(candidates, http, anti, true, reply)
-            : Page(candidates, http, anti, true, notice: "Hosted guidance is unavailable. Use the paid queue below.");
+        Candidate[] current;
+        try { current = await ReadQueue(http, clients, ct); }
+        catch (Exception error) when (error is HttpRequestException or JsonException)
+        {
+            return Results.Problem("The paid queue could not be refreshed.", statusCode: 503);
+        }
+        if (!candidates.SequenceEqual(current))
+            return Page(current, http, anti, true, notice: "The paid queue changed. Review the current orders and try again.");
+        if (reply is not { Provider: "OpenAI Agents SDK", ToolCalls: 1, ModelTurns: >= 2 and <= 3 }
+            || reply.Position != request.ExpectedPosition())
+            return Page(current, http, anti, true, notice: "Hosted guidance is unavailable. Use the paid queue below.");
+
+        return Page(current, http, anti, true, reply, goal);
     }
 
     private static async Task<Candidate[]> ReadQueue(HttpContext http, IHttpClientFactory clients, CancellationToken ct)
@@ -58,7 +67,7 @@ internal static class ShopFulfillmentReview
     }
 
     private static IResult Page(Candidate[] candidates, HttpContext http, IAntiforgery anti, bool canAsk,
-        FulfillmentReply? reply = null, string? notice = null)
+        FulfillmentReply? reply = null, string? goal = null, string? notice = null)
     {
         var body = new StringBuilder("""
             <h1>Fulfillment review</h1>
@@ -68,20 +77,26 @@ internal static class ShopFulfillmentReview
         if (notice is not null)
             body.Append($"<p role=\"status\">{HtmlEncoder.Default.Encode(notice)}</p>");
         if (reply is not null)
+        {
+            var candidate = candidates[reply.Position - 1];
+            var rule = goal == "oldest" ? "Oldest paid order" : "Fewest units, then oldest";
             body.Append($"""
                 <h2>Suggested order</h2>
-                <p data-testid="fulfillment-selection">Queue position {reply.Position}</p>
+                <p data-testid="fulfillment-selection">Queue position {reply.Position} · {Units(candidate.ItemCount)}</p>
+                <p>Priority rule applied: {rule}</p>
                 <p data-testid="fulfillment-provider">OpenAI Agents SDK · {HtmlEncoder.Default.Encode(reply.Model)}</p>
                 <p data-testid="fulfillment-trace">get_fulfillment_candidates · {reply.ToolCalls} tool call · {reply.ModelTurns} model turns</p>
+                <p><a href="/operator/orders#ship-{candidate.OrderId}">Review this order in the shipping queue</a></p>
                 """);
+        }
         if (canAsk && candidates.Length > 0)
             body.Append($"""
                 <form method="post" action="/operator/orders/triage">
                     {ShopBasket.HiddenToken(http, anti)}
                     <label for="fulfillment-goal">Priority rule</label>
                     <select id="fulfillment-goal" name="goal">
-                        <option value="oldest">Oldest paid order</option>
-                        <option value="fewest_units">Fewest units, then oldest</option>
+                        <option value="oldest"{(goal == "oldest" ? " selected" : "")}>Oldest paid order</option>
+                        <option value="fewest_units"{(goal == "fewest_units" ? " selected" : "")}>Fewest units, then oldest</option>
                     </select>
                     <button class="shop-action" type="submit">Suggest an order</button>
                 </form>
@@ -94,7 +109,7 @@ internal static class ShopFulfillmentReview
                 body.Append($"""
                     <li data-testid="fulfillment-candidate" data-order="{candidate.OrderId}">
                         <strong>Queue position {candidate.Position}</strong>
-                        <span> · {candidate.ItemCount} units</span>
+                        <span> · {Units(candidate.ItemCount)}</span>
                         <span> · Order <code>{candidate.OrderId}</code></span>
                     </li>
                     """);
@@ -106,4 +121,6 @@ internal static class ShopFulfillmentReview
     private sealed record ReadyOrder(Guid Id, ReadyLine[] Lines);
     private sealed record ReadyLine(int Quantity);
     private sealed record Candidate(Guid OrderId, int Position, int ItemCount);
+
+    private static string Units(int count) => count == 1 ? "1 unit" : $"{count} units";
 }
