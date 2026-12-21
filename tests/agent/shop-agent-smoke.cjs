@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const store = process.env.ESHOP_STOREFRONT_URL || 'http://localhost:5180';
 const catalog = process.env.ESHOP_CATALOG_URL || 'http://localhost:5181';
 const agent = process.env.ESHOP_AGENT_URL || 'http://localhost:5194';
-const provider = process.env.ESHOP_EXPECTED_AGENT_PROVIDER || 'OpenAI';
+const provider = process.env.ESHOP_EXPECTED_AGENT_PROVIDER || 'OpenAI Agents SDK';
 const destination = process.env.ESHOP_AGENT_CAPTURE;
 
 async function main() {
@@ -78,6 +78,18 @@ async function main() {
     mark('trace');
     await shot('live-trace');
     await pause(2500);
+    await page.getByLabel('Budget limit (EUR)').fill('1');
+    await page.getByRole('button',{name:'Find products',exact:true}).scrollIntoViewIfNeeded();
+    await shot('live-low-request');
+    await pause(900);
+    mark('lowSubmit');
+    await page.getByRole('button',{name:'Find products',exact:true}).click();
+    await page.getByRole('heading',{name:'No verified match'}).waitFor({timeout:58_000});
+    assert.equal(await page.getByTestId('assistant-pick').count(),0);
+    assert.ok((await page.getByTestId('assistant-provider').innerText()).startsWith(`${provider} · `));
+    mark('lowResult');
+    await shot('live-low-result');
+    await pause(2600);
     const bad = await fetch(`${agent}/api/v1/recommendations`,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({question:'Test input validation',budgetMinor:0})});
     assert.equal(bad.status,400);
@@ -88,10 +100,10 @@ async function main() {
       await fs.copyFile(file,path.join(destination,'live-shop.webm'));
       await fs.unlink(file);
       await fs.writeFile(path.join(destination,'live-proof.json'), JSON.stringify({provider:providerText,products:links,totalMinor:total,
-        toolLines,modelTurns,markers,invalidBudgetStatus:bad.status,capturedAt:new Date().toISOString()},null,2));
+        toolLines,modelTurns,markers,lowBudgetStatus:'no_match',invalidBudgetStatus:bad.status,capturedAt:new Date().toISOString()},null,2));
     }
     console.log(`Verified ${providerText} | ${links.map(item=>item.name).join(' + ')} | ${(total/100).toFixed(2)} EUR | ${toolLines.length} tool calls.`);
-    console.log('Verified live Catalog price and stock, visible tool trace, and rejected invalid budget.');
+    console.log('Verified Catalog prices and stock, tool trace, no match at €1, and HTTP 400 for a zero budget.');
   } finally { await browser.close(); }
 }
 
