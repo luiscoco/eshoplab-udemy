@@ -1,27 +1,33 @@
-# Unify basket checkout and order screens
+# Verify webhook retries stay isolated by destination
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 38 · Lecture 195 · Checkpoint `46-03`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Compare two receiver outcomes for one paid-order event and verify the recorded receipts.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/46-02-explain-webhook-delivery) · [Lesson walkthrough](docs/lessons/46-03.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Use the development failure simulation in [Lesson 46-01](docs/lessons/46-01.md) and hosted settings from [Lesson 40-02](docs/lessons/40-02.md).
+
+## Workshop prompt
+
+Show related outcomes for the selected event from the same authorized shopper and event type. Read the selected delivery and sibling outcomes in one query. Compare the receiver that accepted the callback with the receiver that returned HTTP 503. Explain why the successful destination stays at one attempt when the delivery worker reprocesses the original message.
+
+Register both configured receivers for **Order paid** and place a simulated order. The primary should record **Delivered**, one attempt, and **HTTP 201**. The secondary should record **Failed**, four attempts, and **HTTP 503**. Follow the links between the two delivery views. Use **Explain this delivery** on each detail page and compare their guidance with the recorded states.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+node tests/agent/webhook-delivery.cjs
 ```
 
-## What to look for
+For the browser check, provide the sample shopper and operator credentials in the local environment and start with fresh receiver databases. Set `ESHOP_PRIMARY_RECEIVER_URL` and `ESHOP_SECONDARY_RECEIVER_URL` to the two local demo addresses to verify the receipt counts.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+## Architecture
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+![Architecture diagram for Verify webhook retries stay isolated by destination](docs/screenshots/agentic/46-03-architecture.png)
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Verified output
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Verified workshop output for Verify webhook retries stay isolated by destination](docs/screenshots/agentic/46-03-verified-output.png)
