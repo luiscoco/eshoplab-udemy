@@ -9,6 +9,7 @@ internal static class ShopWebhooks
 {
     public static void MapWebhookManagement(this WebApplication app)
     {
+        ShopWebhookDelivery.Map(app);
         app.MapGet("/webhooks", async (HttpContext http, IHttpClientFactory clients, IAntiforgery anti, CancellationToken ct) =>
         {
             using var client = await Authorized(http, clients);
@@ -45,7 +46,11 @@ internal static class ShopWebhooks
                     foreach (var delivery in subscription.Deliveries)
                     {
                         var status = delivery.HttpStatus is int response ? $" · HTTP {response}" : "";
-                        body.Append($"<p data-order=\"{delivery.OrderId}\"><a href=\"/orders/{delivery.OrderId}\">{delivery.OrderId}</a> · {ShopBasket.Encode(delivery.State)} · Attempts {delivery.Attempts}{status}</p>");
+                        body.Append($"""
+                            <p data-order="{delivery.OrderId}"><a href="/orders/{delivery.OrderId}">{delivery.OrderId}</a>
+                            · {ShopBasket.Encode(delivery.State)} · Attempts {delivery.Attempts}{status}
+                            · <a href="/webhooks/{subscription.Id:D}/deliveries/{delivery.EventId:D}">View delivery details</a></p>
+                            """);
                     }
                     body.Append("</section>");
                 }
@@ -80,16 +85,16 @@ internal static class ShopWebhooks
         }).RequireAuthorization();
     }
 
-    private static async Task<HttpClient> Authorized(HttpContext http, IHttpClientFactory clients)
+    internal static async Task<HttpClient> Authorized(HttpContext http, IHttpClientFactory clients)
     {
         var client = clients.CreateClient("webhooks");
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await ShopBasket.AccessToken(http));
         return client;
     }
 
-    private static string Name(string key) => key == "local" ? "Primary receiver" : "Secondary receiver";
+    internal static string Name(string key) => key == "local" ? "Primary receiver" : "Secondary receiver";
 
     private sealed record SubscriptionResult(Subscription[] Subscriptions, string[] Destinations);
     private sealed record Subscription(Guid Id, string Destination, string DestinationKey, string EventType, Delivery[] Deliveries);
-    private sealed record Delivery(Guid OrderId, int Attempts, string State, int? HttpStatus);
+    private sealed record Delivery(Guid EventId, Guid OrderId, int Attempts, string State, int? HttpStatus);
 }

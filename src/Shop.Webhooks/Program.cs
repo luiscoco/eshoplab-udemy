@@ -37,6 +37,10 @@ app.MapDefaultEndpoints();
 var api = app.MapGroup("/api/webhooks").RequireAuthorization("webhooks");
 api.MapGet("", async (HttpContext http, WebhookStore store, WebhookDestinations destinations, CancellationToken ct) =>
     Results.Ok(new { subscriptions = await store.Find(Owner(http), ct), destinations = destinations.Keys }));
+api.MapGet("/{subscriptionId:guid}/deliveries/{eventId:guid}", async (
+    Guid subscriptionId, Guid eventId, HttpContext http, WebhookStore store, CancellationToken ct) =>
+    await store.FindDelivery(Owner(http), subscriptionId, eventId, ct) is { } delivery
+        ? Results.Ok(delivery) : Results.NotFound());
 api.MapPost("", async (Registration input, HttpContext http, WebhookStore store, WebhookDestinations destinations,
     IHttpClientFactory clients, CancellationToken ct) =>
 {

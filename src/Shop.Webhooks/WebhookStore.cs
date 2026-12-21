@@ -59,6 +59,19 @@ internal sealed class WebhookStore(NpgsqlDataSource data)
         return result;
     }
 
+    public async Task<DeliveryDetail?> FindDelivery(Guid owner, Guid subscriptionId, Guid eventId, CancellationToken ct)
+    {
+        await using var connection = await data.OpenConnectionAsync(ct);
+        await using var command = Command(connection, null, """
+            SELECT d.event_id,d.order_id,s.destination_key,s.event_type,d.attempts,d.state,d.http_status
+            FROM webhook_subscriptions s JOIN webhook_deliveries d ON d.subscription_id=s.id
+            WHERE s.owner=$1 AND s.enabled AND s.id=$2 AND d.event_id=$3
+            """, owner, subscriptionId, eventId);
+        await using var row = await command.ExecuteReaderAsync(ct);
+        return await row.ReadAsync(ct) ? new(row.GetGuid(0), row.GetGuid(1), row.GetString(2),
+            row.GetString(3), row.GetInt32(4), row.GetString(5), row.IsDBNull(6) ? null : row.GetInt32(6)) : null;
+    }
+
     public async Task<Subscription> Register(Guid owner, string destination, string destinationKey, string eventType,
         CancellationToken ct)
     {
@@ -130,3 +143,5 @@ internal sealed record DeliveryTarget(Guid Id, string Key);
 internal sealed record Subscription(Guid Id, string Destination, string DestinationKey, string EventType,
     IReadOnlyList<Delivery> Deliveries);
 internal sealed record Delivery(Guid EventId, Guid OrderId, int Attempts, string State, int? HttpStatus);
+internal sealed record DeliveryDetail(Guid EventId, Guid OrderId, string DestinationKey, string EventType,
+    int Attempts, string State, int? HttpStatus);
