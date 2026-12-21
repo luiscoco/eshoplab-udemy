@@ -23,6 +23,9 @@ internal sealed class ShoppingSdkClient(HttpClient api) : IShoppingRecommendatio
     public Task<ComparisonReply> Compare(ComparisonRequest request, CancellationToken ct) =>
         Run<ComparisonReply>("/compare-products", request, ct);
 
+    public Task<DeliveryHelpReply> ExplainDelivery(DeliveryHelpRequest request, CancellationToken ct) =>
+        Run<DeliveryHelpReply>("/delivery-help", request, ct);
+
     private async Task<TReply> Run<TReply>(string path, object request, CancellationToken ct) where TReply : class
     {
         try

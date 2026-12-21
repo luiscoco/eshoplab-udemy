@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from order_help import OrderContext, OrderHelpRequest, build_order_agent
 from fulfillment import FulfillmentContext, FulfillmentRequest, build_fulfillment_agent
 from product_comparison import ComparisonContext, ComparisonRequest, build_comparison_agent
+from delivery_help import DeliveryContext, DeliveryHelpRequest, build_delivery_agent
 
 MAX_TURNS = 8
 MAX_CALLS = 9
@@ -189,6 +190,7 @@ async def lifespan(app: FastAPI):
         app.state.order_agent = build_order_agent(model)
         app.state.fulfillment_agent = build_fulfillment_agent(model)
         app.state.comparison_agent = build_comparison_agent(model)
+        app.state.delivery_agent = build_delivery_agent(model)
         app.state.agent = Agent[CatalogContext](
             name="eShopLab Shopping Assistant", model=model,
             instructions=(
@@ -294,6 +296,25 @@ async def compare_products(request: ComparisonRequest, http: Request):
     except Exception as error:
         log.warning("Comparison SDK run failed (%s).", type(error).__name__)
         raise HTTPException(503, "The comparison run could not complete.") from None
+
+
+@app.post("/delivery-help")
+async def explain_delivery(request: DeliveryHelpRequest, http: Request):
+    state = http.app.state
+    context = DeliveryContext(request)
+    try:
+        async with asyncio.timeout(30):
+            result = await Runner.run(state.delivery_agent, input="Explain the recorded delivery.",
+                                      context=context, max_turns=3, run_config=state.config)
+        if context.reads != 1:
+            raise ValueError("The hosted result omitted the delivery snapshot.")
+        return dict(guidance=result.final_output.code, provider="OpenAI Agents SDK",
+                    model=state.model, modelTurns=len(result.raw_responses), toolCalls=context.reads)
+    except TimeoutError:
+        raise HTTPException(504, "The delivery explanation exceeded its deadline.") from None
+    except Exception as error:
+        log.warning("Delivery explanation failed (%s).", type(error).__name__)
+        raise HTTPException(503, "Delivery guidance is unavailable.") from None
 
 
 if __name__ == "__main__":

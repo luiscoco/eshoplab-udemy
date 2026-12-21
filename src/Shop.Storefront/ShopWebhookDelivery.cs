@@ -1,4 +1,7 @@
 using System.Net;
+using System.Text.Json;
+using Microsoft.AspNetCore.Antiforgery;
+using Shop.Agent.Contracts;
 
 namespace Shop.Storefront;
 
@@ -9,12 +12,47 @@ internal static class ShopWebhookDelivery
     internal static void Map(WebApplication app)
     {
         app.MapGet(Route, async (Guid subscriptionId, Guid eventId, HttpContext http, IHttpClientFactory clients,
-            CancellationToken ct) =>
+            IAntiforgery anti, ShoppingAgentClient agent, CancellationToken ct) =>
         {
             http.Response.Headers.CacheControl = "no-store";
             var detail = await Read(subscriptionId, eventId, http, clients, ct);
-            return detail is null ? Results.NotFound() : Page(detail);
+            return detail is null ? Results.NotFound() : Page(detail, subscriptionId, http, anti, agent.Enabled);
         }).RequireAuthorization();
+        app.MapPost(Route, Explain).RequireAuthorization();
+    }
+
+    private static async Task<IResult> Explain(Guid subscriptionId, Guid eventId, HttpContext http,
+        IHttpClientFactory clients, IAntiforgery anti, ShoppingAgentClient agent, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        await anti.ValidateRequestAsync(http);
+        var detail = await Read(subscriptionId, eventId, http, clients, ct);
+        if (detail is null) return Results.NotFound();
+        if (!agent.Enabled) return Page(detail, subscriptionId, http, anti, false);
+
+        var snapshot = detail.Snapshot();
+        DeliveryHelpReply? reply;
+        try { reply = await agent.ExplainDelivery(snapshot, ct); }
+        catch (Exception error) when (error is JsonException or HttpRequestException ||
+            error is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            reply = null;
+        }
+
+        DeliveryDetail? current;
+        try { current = await Read(subscriptionId, eventId, http, clients, ct); }
+        catch (Exception error) when (error is JsonException or HttpRequestException)
+        {
+            return Results.Problem("Delivery facts could not be refreshed.", statusCode: 503);
+        }
+        if (current is null) return Results.NotFound();
+        if (current.State != detail.State || current.Attempts != detail.Attempts || current.HttpStatus != detail.HttpStatus)
+            return Page(current, subscriptionId, http, anti, true, notice: "Delivery facts changed. Review the current attempt.");
+
+        return reply is { Provider: "OpenAI Agents SDK", ToolCalls: 1, ModelTurns: >= 2 and <= 3 }
+            && reply.Guidance == snapshot.ExpectedGuidance()
+            ? Page(current, subscriptionId, http, anti, true, reply)
+            : Page(current, subscriptionId, http, anti, true, notice: "Hosted guidance is unavailable. Use the recorded delivery facts.");
     }
 
     private static async Task<DeliveryDetail?> Read(Guid subscriptionId, Guid eventId, HttpContext http,
@@ -27,9 +65,26 @@ internal static class ShopWebhookDelivery
         return await response.Content.ReadFromJsonAsync<DeliveryDetail>(ct);
     }
 
-    private static IResult Page(DeliveryDetail detail)
+    private static IResult Page(DeliveryDetail detail, Guid subscriptionId, HttpContext http, IAntiforgery anti,
+        bool canAsk, DeliveryHelpReply? reply = null, string? notice = null)
     {
         var response = detail.HttpStatus is int status ? $"HTTP {status}" : "No HTTP response recorded";
+        var message = notice is null ? "" : $"<p role=\"status\">{ShopBasket.Encode(notice)}</p>";
+        var form = canAsk ? $"""
+            <form method="post" action="/webhooks/{subscriptionId:D}/deliveries/{detail.EventId:D}">
+                {ShopBasket.HiddenToken(http, anti)}
+                <button class="shop-action" type="submit">Explain this delivery</button>
+            </form>
+            """ : "";
+        var explanation = reply is null ? "" : $"""
+            <section aria-label="Delivery explanation">
+                <h2>Delivery explanation</h2>
+                <p data-testid="webhook-guidance">{GuidanceText(reply.Guidance)}</p>
+                <p data-testid="webhook-provider">OpenAI Agents SDK · {ShopBasket.Encode(reply.Model)}</p>
+                <p data-testid="webhook-trace">read_delivery_snapshot · {reply.ToolCalls} tool call · {reply.ModelTurns} model turns</p>
+            </section>
+            """;
+
         return ShopIdentity.Page("Webhook delivery", $"""
             <h1>Webhook delivery</h1>
             <p><a href="/webhooks">Back to delivery history</a></p>
@@ -40,10 +95,32 @@ internal static class ShopWebhookDelivery
                 <dt>Attempts</dt><dd data-testid="webhook-attempts">{detail.Attempts}</dd>
                 <dt>Receiver response</dt><dd data-testid="webhook-response">{response}</dd>
             </dl>
+            {message}
+            {explanation}
+            {form}
             <p><a href="/orders/{detail.OrderId:D}">View linked order</a></p>
             """, wide: true);
     }
 
+    private static string GuidanceText(string code) => code switch
+    {
+        "delivery_confirmed" => "The receiver accepted this event.",
+        "await_result" => "The worker is recording the current attempt.",
+        "wait_for_retry" => "The worker recorded a retryable result and will attempt this receiver again.",
+        "retry_limit_reached" => "The worker reached the retry limit for this receiver. Review the receiver before a later event.",
+        _ => "The delivery failed. Review the receiver settings and its recorded response."
+    };
+
     private sealed record DeliveryDetail(Guid EventId, Guid OrderId, string DestinationKey, string EventType,
-        int Attempts, string State, int? HttpStatus);
+        int Attempts, string State, int? HttpStatus)
+    {
+        internal DeliveryHelpRequest Snapshot() => new(State, Attempts, HttpStatus switch
+        {
+            null => "no_response",
+            >= 200 and < 300 => "success",
+            429 => "rate_limited",
+            >= 500 => "server_error",
+            _ => "other"
+        });
+    }
 }
