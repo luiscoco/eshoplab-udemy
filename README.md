@@ -1,27 +1,31 @@
-# Unify basket checkout and order screens
+# Verify the recommendation before shipping
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 36 · Lecture 189 · Checkpoint `44-03`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Refresh the paid queue and ship the verified order through the existing operator workflow.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/44-02-prioritize-paid-orders) · [Lesson walkthrough](docs/lessons/44-03.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Follow [Lecture 40-02](docs/lessons/40-02.md) for the hosted worker configuration. Use the normal development shop, the sample shopper and operator accounts, and simulated checkout data.
+
+## Workshop prompt
+
+After the hosted run, reload the paid queue before resolving a model position to an order. Compare the candidate IDs, positions, and unit counts. Discard guidance if the snapshot changed. Resolve accepted guidance to a link back to the existing shipping queue. Use the operator's ordinary ship form, which requires the role and an antiforgery token and depends on the order's current state.
+
+Create a three-unit order followed by a one-unit order. Choose **Fewest units, then oldest**. Check both shopper timelines remain **Paid** after the recommendation. In the operator browser, open the selected order in the shipping queue and press **Ship order**. The second timeline should say **Shipped**, and the first should still say **Paid**. Run the same assertions with the browser check after setting the local sample passwords and Storefront URL for your development shop.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+node tests/agent/fulfillment-triage.cjs
 ```
 
-## What to look for
+## Architecture
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+![Architecture diagram for Verify the recommendation before shipping](docs/screenshots/agentic/44-03-architecture.png)
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+## Verified output
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
-
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Verified workshop output for Verify the recommendation before shipping](docs/screenshots/agentic/44-03-verified-output.png)
