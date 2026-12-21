@@ -43,6 +43,7 @@ app.MapBasket();
 app.MapAssistantBasket();
 app.MapCheckout();
 app.MapOrderSupport();
+app.MapProductComparison();
 app.MapCatalogOperator();
 app.MapOrderOperator();
 app.MapWebhookManagement();

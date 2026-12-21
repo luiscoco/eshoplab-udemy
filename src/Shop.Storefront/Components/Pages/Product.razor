@@ -42,6 +42,7 @@ else
             <h1>@product.Name</h1>
             <p class="shop-price">@ShopCatalogClient.Price(product.PriceMinor, product.Currency)</p>
             <p class="shop-product-description">@product.Description</p>
+            <p><a href="@($"/products/compare?first={Id:D}")">Compare with another product</a></p>
             @if (product.AvailableQuantity == 0)
             {
                 <p class="shop-unavailable">Out of stock</p>

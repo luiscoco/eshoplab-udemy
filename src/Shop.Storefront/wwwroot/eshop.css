@@ -75,6 +75,11 @@ body.shop-page input[type=checkbox] { display: inline-block; }
 .shop-line { border-top: 1px solid var(--line); padding-block: .9rem; }
 body.shop-page article.shop-wide { max-width: 1080px; padding: clamp(1rem,3vw,2.1rem); margin-inline: auto; }
 .shop-wide > h1 { margin: 0 0 1.15rem; font: 600 clamp(2.15rem,4vw,3.35rem)/1.1 Georgia, serif; }
+.shop-comparison-pair { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: 1rem; margin-block: 1rem; }
+.shop-comparison-item { display: grid; grid-template-columns: 90px minmax(0,1fr); align-items: start; gap: .9rem; border: 1px solid var(--line); padding: 1rem; border-radius: .6rem; }
+.shop-comparison-item img { width: 90px; height: 90px; object-fit: contain; border-radius: .3rem; }
+.shop-comparison-item h2 { margin: 0 0 .4rem; overflow-wrap: anywhere; }
+.shop-comparison-item p { margin: 0 0 .35rem; }
 .shop-purchase-layout { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); align-items: start; gap: clamp(1rem,3vw,2rem); }
 .shop-purchase-layout h2 { font-size: 1.15rem; margin: 0 0 .65rem; }
 .shop-summary { background: #e9eee4; border: 1px solid #d5dfd1; border-radius: .55rem; padding: clamp(.85rem,2.5vw,1.4rem); min-width: 0; }
