@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../contracts/agent/v1/OrderHelp.cs" Link="Contracts/OrderHelp.cs" />
     <ProjectReference Include="../Shop.ServiceDefaults/Shop.ServiceDefaults.csproj" />
     <ProjectReference Include="../Shop.Messaging/Shop.Messaging.csproj" />
     <PackageReference Include="Grpc.AspNetCore" Version="2.83.0" />

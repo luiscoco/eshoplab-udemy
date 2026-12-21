@@ -1,4 +1,6 @@
 using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -21,6 +23,8 @@ var catalog = builder.AddDotnetProject("catalog", "../Shop.Catalog/Shop.Catalog.
 catalog.WithEnvironment("CatalogSeed__Enabled",
     builder.Configuration["CatalogSeed:Enabled"] ?? "false");
 
+var supportAnalysis = string.Equals(builder.Configuration["SupportAnalysis:Enabled"], "true", StringComparison.OrdinalIgnoreCase);
+IResourceBuilder<DotnetProjectResource>? hostedAgent = null;
 if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
 {
     var provider = builder.Configuration["Agent:Provider"] ?? "Fixture";
@@ -45,6 +49,7 @@ if (string.Equals(builder.Configuration["Agent:Enabled"], "true", StringComparis
             .WithEnvironment("OPENAI_API_KEY", builder.AddParameter("openaiApiKey", secret: true))
             .WaitFor(catalog);
         agent.WithEnvironment("Agent__SdkUrl", sdk.GetEndpoint("http")).WaitFor(sdk);
+        hostedAgent = agent;
     }
     storefront.WithEnvironment("ShoppingAgentUrl", agent.GetEndpoint("http")).WaitFor(agent);
 }
@@ -82,7 +87,17 @@ var orders = builder.AddDotnetProject("orders", "../Shop.Orders/Shop.Orders.cspr
     .WithEnvironment("BasketUrl", basket.GetEndpoint("http"));
 orders.WithReference(broker).WaitFor(broker);
 orders.WithEnvironment("OrderWorkflow__GraceSeconds", builder.Configuration["OrderWorkflow:GraceSeconds"] ?? "0");
-orders.WithEnvironment("SupportAnalysis__Enabled", builder.Configuration["SupportAnalysis:Enabled"] ?? "false");
+orders.WithEnvironment("SupportAnalysis__Enabled", supportAnalysis ? "true" : "false");
+if (supportAnalysis)
+{
+    if (hostedAgent is null) throw new InvalidOperationException("Enable the hosted Agents SDK before support analysis.");
+    builder.AddDotnetProject("orders-support-worker", "../Shop.Orders/Shop.Orders.csproj",
+            options => options.ExcludeLaunchProfile = true)
+        .WithHttpEndpoint(name: "http").WithHttpHealthCheck("/health")
+        .WithEnvironment("SupportAnalysis__WorkerOnly", "true")
+        .WithEnvironment("SupportAnalysis__AgentUrl", hostedAgent.GetEndpoint("http"))
+        .WithReference(ordersDb).WithReference(broker).WaitFor(orders).WaitFor(hostedAgent);
+}
 
 builder.AddDotnetProject("payment-processor", "../Shop.Payment/Shop.Payment.csproj")
     .WithReference(broker).WaitFor(broker);

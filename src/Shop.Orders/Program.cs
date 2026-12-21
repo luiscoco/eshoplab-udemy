@@ -9,6 +9,24 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(MessageWorker.Instrumentation));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("ordersdb")!));
+if (builder.Configuration.GetValue<bool>("SupportAnalysis:WorkerOnly"))
+{
+    builder.Services.AddSingleton(_ => new HttpClient(new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false,
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+    })
+    {
+        BaseAddress = new Uri(builder.Configuration["SupportAnalysis:AgentUrl"]!),
+        Timeout = TimeSpan.FromSeconds(40),
+        MaxResponseContentBufferSize = 1024 * 1024
+    });
+    builder.Services.AddHostedService<SupportAnalysisWorker>();
+    var worker = builder.Build();
+    worker.MapDefaultEndpoints();
+    worker.Run();
+    return;
+}
 builder.Services.AddSingleton<CheckoutStorage>();
 builder.Services.AddSingleton<SupportCaseStore>();
 builder.Services.AddSingleton<CheckoutQuoteService>();
