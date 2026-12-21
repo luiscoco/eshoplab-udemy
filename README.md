@@ -1,27 +1,33 @@
-# Unify basket checkout and order screens
+# Build a role-gated fulfillment review
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 36 · Lecture 187 · Checkpoint `44-01`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Create a staff view of the oldest paid orders in the live shipping queue.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/43-03-resilient-order-support) · [Lesson walkthrough](docs/lessons/44-01.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
+
+Start the normal development AppHost from the repository root.
 
 ```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
+aspire run --apphost src/Shop.AppHost/Shop.AppHost.csproj
 ```
 
-## What to look for
+In the Storefront, sign in with the sample shopper account, add a product, and submit a simulated checkout with a fictional delivery address. Wait for the order timeline to show **Paid**. Make another simulated order with a different quantity. Use a separate browser profile to sign in as the sample operator. Open **Account**, **Orders ready to ship**, and **Open fulfillment review**.
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+## Workshop prompt
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Add a staff review page under the existing operator route group. Read the paid queue with the existing Orders client. Preserve the Orders API's oldest-first ordering and render at most eight rows with queue position and total units. Confirm that an ordinary signed-in shopper is denied access, and that opening the review leaves both orders paid.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+The Storefront routes inherit an operator policy, and the Orders API independently requires the operator claim. Orders owns eligibility and sorts paid rows by creation timestamp and then ID. The Storefront projects that response for the review. Compare the review with the normal shipping queue and the two shopper timelines.
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+## Architecture
+
+![Architecture diagram for Build a role-gated fulfillment review](docs/screenshots/agentic/44-01-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Build a role-gated fulfillment review](docs/screenshots/agentic/44-01-verified-output.png)
