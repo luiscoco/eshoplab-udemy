@@ -1,27 +1,27 @@
-# Unify basket checkout and order screens
+# Explain a failed webhook with the OpenAI Agents SDK
 
-Carry the storefront style through the purchase and show shoppers what happened to their order.
+Udemy Section 38 · Lecture 194 · Checkpoint `46-02`
 
-[Course companion](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/32-catalog-visuals)
+Use a bounded hosted run to explain a recorded delivery after its retry limit.
 
-[Opening lectures, videos, and slides](docs/course-opening/README.md)
+[Course repository](https://github.com/luiscoco/eshoplab-udemy) · [Previous checkpoint](https://github.com/luiscoco/eshoplab-udemy/tree/step/46-01-build-webhook-delivery-view) · [Lesson walkthrough](docs/lessons/46-02.md)
 
 ## Run this checkpoint
 
-Start Docker and install the course's pinned [.NET, Aspire and Node.js toolchain](docs/toolchain.md). For browser checks, run `npm ci` and `npx playwright install chromium` first. See the [walkthrough details](docs/lessons/33-01-details.md) for the manual exercise.
+Start Docker and follow the [course toolchain setup](docs/toolchain.md). Run the lesson commands from the repository root.
 
-```powershell
-npm ci
-npx playwright install chromium
-npm run test:browser:local
-```
+Apply the hosted worker settings from [Lesson 40-02](docs/lessons/40-02.md) and enable the local secondary receiver failure as shown in [Lesson 46-01](docs/lessons/46-01.md).
 
-## What to look for
+## Workshop prompt
 
-Basket, checkout, and order history use the same navigation and typography. The order total and timeline remain visible.
+Connect the delivery view to a bounded hosted run. After reading the record as its owner, project the state, attempt count, and response class. Use a request-bound `read_delivery_snapshot` tool and return a structured explanation code. Validate the code against the recorded state and reload the row before showing it. The model explanation should leave the delivery worker and the recorded attempt count unchanged.
 
-![Shipping and order review](docs/screenshots/visual-33-01.png)
+Open the secondary receiver record for a simulated paid order. Wait for **Failed**, four attempts, and **HTTP 503**. Select **Explain this delivery**. The explanation should report that this receiver reached the retry limit. Compare the attempt count before and after the request and verify one snapshot tool call.
 
-![Order details and shipment timeline](docs/screenshots/visual-33-01-detail.png)
+## Architecture
 
-Open the [full coding-agent prompt and verification guide](docs/lessons/33-01.md) to reproduce this implementation from the previous branch.
+![Architecture diagram for Explain a failed webhook with the OpenAI Agents SDK](docs/screenshots/agentic/46-02-architecture.png)
+
+## Verified output
+
+![Verified workshop output for Explain a failed webhook with the OpenAI Agents SDK](docs/screenshots/agentic/46-02-verified-output.png)
