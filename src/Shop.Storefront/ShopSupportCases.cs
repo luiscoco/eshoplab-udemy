@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Shop.Agent.Contracts;
@@ -11,6 +12,7 @@ internal static class ShopSupportCases
         var routes = app.MapGroup("/orders/{id:guid}/case").RequireAuthorization();
         routes.MapGet("", Open);
         routes.MapPost("/draft", Draft);
+        routes.MapPost("/submit", Submit);
     }
 
     private static async Task<IResult> Open(Guid id, HttpContext http, IHttpClientFactory clients,
@@ -20,6 +22,14 @@ internal static class ShopSupportCases
         var order = await ShopOrderSupport.ReadOwnedOrder(id, http, clients, ct);
         if (order is null) return Results.NotFound();
         if (order.Status != "Shipped") return NotShipped(id);
+        using var orders = await ShopCheckout.OrdersClient(http, clients);
+        using var response = await orders.GetAsync($"/api/orders/{id:D}/support-case", ct);
+        if (response.StatusCode != HttpStatusCode.NotFound)
+        {
+            response.EnsureSuccessStatusCode();
+            return CasePage(await response.Content.ReadFromJsonAsync<SupportCase>(ct)
+                ?? throw new JsonException("Orders returned no support case."));
+        }
         return Page(id, http, anti, agent.Enabled);
     }
 
@@ -51,6 +61,18 @@ internal static class ShopSupportCases
         return Page(id, http, anti, agent.Enabled, reviewed: true, evidence: evidence);
     }
 
+    private static async Task<IResult> Submit(Guid id, HttpContext http, IHttpClientFactory clients,
+        IAntiforgery anti, CancellationToken ct)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        await anti.ValidateRequestAsync(http);
+        using var orders = await ShopCheckout.OrdersClient(http, clients);
+        using var response = await orders.PostAsync($"/api/orders/{id:D}/support-case", null, ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return Results.NotFound();
+        response.EnsureSuccessStatusCode();
+        return Results.Redirect($"/orders/{id:D}/case");
+    }
+
     private static IResult NotShipped(Guid id) =>
         ShopBasket.HtmlConflict("A shipment report is available when the order is marked shipped.", $"/orders/{id:D}/support");
 
@@ -69,6 +91,10 @@ internal static class ShopSupportCases
                 <p>Request a human review of the dispatch record.</p>
                 <p data-testid="case-provider">{source}</p>
                 {trace}
+                <form method="post" action="{path}/submit">
+                    {ShopBasket.HiddenToken(http, anti)}
+                    <button class="shop-action" type="submit">Submit support case</button>
+                </form>
             </section>
             """ : $"""
             <form method="post" action="{path}/draft">
@@ -85,4 +111,23 @@ internal static class ShopSupportCases
             <p><a href="/orders/{id:D}/support">Back to order support</a></p>
             """, wide: true);
     }
+
+    private static IResult CasePage(SupportCase item)
+    {
+        var status = item.Resolution is null ? "Open" : "Resolved";
+        var resolution = item.Resolution is null ? "" : $"""
+            <h2>Operator resolution</h2><p data-testid="case-resolution">{ShopBasket.Encode(item.Resolution)}</p>
+            """;
+        return ShopIdentity.Page("Shipment support case", $"""
+            <h1>Shipment support case</h1>
+            <p>Case <code data-testid="case-id">{item.Id:D}</code></p>
+            <p data-testid="case-state">{status}</p>
+            <p>Reported issue: Missing shipment</p>
+            <p data-testid="case-order-status">Verified order status at submission: {ShopBasket.Encode(item.OrderStatus)}</p>
+            {resolution}
+            <p><a href="/orders/{item.OrderId:D}">View order timeline</a></p>
+            """, wide: true);
+    }
+
+    internal sealed record SupportCase(Guid Id, Guid OrderId, string OrderStatus, string? Resolution);
 }

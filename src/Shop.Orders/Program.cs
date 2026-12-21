@@ -10,6 +10,7 @@ builder.AddServiceDefaults();
 builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing.AddSource(MessageWorker.Instrumentation));
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("ordersdb")!));
 builder.Services.AddSingleton<CheckoutStorage>();
+builder.Services.AddSingleton<SupportCaseStore>();
 builder.Services.AddSingleton<CheckoutQuoteService>();
 builder.Services.AddSingleton<OrderValidation>();
 builder.Services.AddHostedService<OutboxRelay>();
@@ -34,6 +35,7 @@ builder.Services.AddAuthorizationBuilder()
 
 var app = builder.Build();
 await app.Services.GetRequiredService<CheckoutStorage>().Initialize(app.Lifetime.ApplicationStopping);
+await app.Services.GetRequiredService<SupportCaseStore>().Initialize(app.Lifetime.ApplicationStopping);
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapDefaultEndpoints();
@@ -44,6 +46,11 @@ orders.MapGet("/{id:guid}", async (Guid id, HttpContext http, CheckoutStorage st
     await store.Find(Subject(http), id, ct) is { } order ? Results.Ok(order) : Results.NotFound());
 orders.MapPost("/{id:guid}/cancel", async (Guid id, HttpContext http, CheckoutStorage store, CancellationToken ct) =>
     TransitionReply(await store.Cancel(Subject(http), id, ct)));
+orders.MapGet("/{id:guid}/support-case", async (Guid id, HttpContext http, SupportCaseStore cases, CancellationToken ct) =>
+    await cases.FindOwned(Subject(http), id, ct) is { } supportCase ? Results.Ok(supportCase) : Results.NotFound());
+orders.MapPost("/{id:guid}/support-case", async (Guid id, HttpContext http, SupportCaseStore cases, CancellationToken ct) =>
+    await cases.SubmitMissingShipment(Subject(http), id, ct) is { } supportCase
+        ? Results.Ok(supportCase) : Results.NotFound());
 
 var operations = app.MapGroup("/api/order-operations").RequireAuthorization("order-operator");
 operations.MapGet("", async (CheckoutStorage store, CancellationToken ct) =>
